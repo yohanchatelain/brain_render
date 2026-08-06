@@ -1,4 +1,4 @@
-class CameraControlManager {
+export class CameraControlManager {
     constructor(camera, renderer) {
         this.camera = camera;
         this.renderer = renderer;
@@ -108,11 +108,13 @@ class CameraControlManager {
     updateUI() {
         document.querySelectorAll('.control-btn').forEach(btn => {
             btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
         });
 
         const activeBtn = document.getElementById(this.currentMode + 'Btn');
         if (activeBtn) {
             activeBtn.classList.add('active');
+            activeBtn.setAttribute('aria-pressed', 'true');
         }
     }
 

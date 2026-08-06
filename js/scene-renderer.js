@@ -1,14 +1,13 @@
-// Global 3D rendering variables
-let scene, camera, renderer, raycaster, mouse;
-let ambientLight, directionalLight, fillLight, hemisphereLight;
-let colorMapping = { min: -2.0, max: 2.0 };
-let isWireframe = false;
-let currentView = 'cortical';
-let currentAtlas = 'desikan';
-window.currentAtlas = currentAtlas;
-let showThresholdedRegions = false;
-let thresholdedColor = { r: 0.2, g: 0.2, b: 0.2 }; // Default dark gray
-let sceneBackgroundColor = 0x1a1a2e; // Default dark blue
+import { state } from './app-state.js';
+import { CameraControlManager } from './camera-controls.js';
+import {
+    STATISTIC_TYPES,
+    STATISTIC_LABELS,
+    computeThreshold,
+    computeSigmaP,
+    computeSignificanceFlip,
+    implyTStatisticFromCohenD,
+} from './formulas.js';
 
 // Theme-specific scene settings - optimized for diffused lighting
 const sceneThemes = {
@@ -16,115 +15,114 @@ const sceneThemes = {
         background: 0x1a1a2e,
         backgroundHex: '#1a1a2e',
         ambientLight: 0x404040,
-        ambientIntensity: 1.0,  // Increased for more diffusion
+        ambientIntensity: 1.0,
         directionalLight: 0xffffff,
-        directionalIntensity: 0.5,  // Reduced to soften shadows
+        directionalIntensity: 0.5,
         fillLight: 0x4080ff,
-        fillIntensity: 0.3,  // Slightly reduced
-        hemisphereLight: 0x87ceeb,  // Sky blue
-        hemisphereGroundColor: 0x2f2f2f,  // Dark ground
+        fillIntensity: 0.3,
+        hemisphereLight: 0x87ceeb,
+        hemisphereGroundColor: 0x2f2f2f,
         hemisphereIntensity: 0.4
     },
     light: {
         background: 0xf5f5f5,
         backgroundHex: '#f5f5f5',
         ambientLight: 0xa0a0a0,
-        ambientIntensity: 0.8,  // Increased for more diffusion
+        ambientIntensity: 0.8,
         directionalLight: 0xffffff,
-        directionalIntensity: 0.4,  // Reduced to soften shadows
+        directionalIntensity: 0.4,
         fillLight: 0x6090ff,
-        fillIntensity: 0.2,  // Slightly reduced
-        hemisphereLight: 0x87ceeb,  // Sky blue
-        hemisphereGroundColor: 0xcccccc,  // Light ground
+        fillIntensity: 0.2,
+        hemisphereLight: 0x87ceeb,
+        hemisphereGroundColor: 0xcccccc,
         hemisphereIntensity: 0.3
     }
 };
 
-// Animation and rendering
-function animate() {
-    requestAnimationFrame(animate);
-
-    if (window.cameraControls) {
-        window.cameraControls.update();
+function getCanvasSize() {
+    const container = document.getElementById('canvas-container');
+    if (container) {
+        const rect = container.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
     }
-
-    renderer.render(scene, camera);
+    return { width: window.innerWidth, height: window.innerHeight };
 }
 
-// Scene setup
-function setupScene() {
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(sceneBackgroundColor);
+export function animate() {
+    requestAnimationFrame(animate);
+    if (state.cameraControls) {
+        state.cameraControls.update();
+    }
+    state.renderer.render(state.scene, state.camera);
+}
 
-    camera = new THREE.PerspectiveCamera(75,
-        (window.innerWidth - 320) / window.innerHeight, 0.1, 1000);
-    camera.position.set(100, 50, 100);
+export function setupScene() {
+    state.scene = new THREE.Scene();
+    state.scene.background = new THREE.Color(state.sceneBackgroundColor);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth - 320, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    document.getElementById('canvas-container').appendChild(renderer.domElement);
+    const { width, height } = getCanvasSize();
 
-    // Better lighting setup with theme support and diffused lighting
-    const currentTheme = sceneThemes.dark; // Start with dark theme
+    state.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+    state.camera.position.set(100, 50, 100);
 
-    // Enhanced ambient light for more diffusion
-    ambientLight = new THREE.AmbientLight(currentTheme.ambientLight, currentTheme.ambientIntensity);
-    scene.add(ambientLight);
+    state.renderer = new THREE.WebGLRenderer({ antialias: true });
+    state.renderer.setSize(width, height);
+    state.renderer.setPixelRatio(window.devicePixelRatio);
+    state.renderer.shadowMap.enabled = true;
+    state.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.getElementById('canvas-container').appendChild(state.renderer.domElement);
 
-    // Hemisphere light for natural diffusion
-    hemisphereLight = new THREE.HemisphereLight(
+    const currentTheme = sceneThemes.dark;
+
+    state.ambientLight = new THREE.AmbientLight(currentTheme.ambientLight, currentTheme.ambientIntensity);
+    state.scene.add(state.ambientLight);
+
+    state.hemisphereLight = new THREE.HemisphereLight(
         currentTheme.hemisphereLight,
         currentTheme.hemisphereGroundColor,
         currentTheme.hemisphereIntensity
     );
-    scene.add(hemisphereLight);
+    state.scene.add(state.hemisphereLight);
 
-    // Softer directional light with improved shadow settings
-    directionalLight = new THREE.DirectionalLight(currentTheme.directionalLight, currentTheme.directionalIntensity);
-    directionalLight.position.set(80, 120, 60);  // Adjusted positioning for softer angles
-    directionalLight.castShadow = true;
-    directionalLight.shadow.mapSize.width = 2048;
-    directionalLight.shadow.mapSize.height = 2048;
-    directionalLight.shadow.radius = 8;  // Softer shadow edges
-    directionalLight.shadow.blurSamples = 16;  // Smoother shadow sampling
-    scene.add(directionalLight);
+    state.directionalLight = new THREE.DirectionalLight(currentTheme.directionalLight, currentTheme.directionalIntensity);
+    state.directionalLight.position.set(80, 120, 60);
+    state.directionalLight.castShadow = true;
+    state.directionalLight.shadow.mapSize.width = 2048;
+    state.directionalLight.shadow.mapSize.height = 2048;
+    state.directionalLight.shadow.radius = 8;
+    state.directionalLight.shadow.blurSamples = 16;
+    state.scene.add(state.directionalLight);
 
-    // Adjusted fill light for better diffusion
-    fillLight = new THREE.DirectionalLight(currentTheme.fillLight, currentTheme.fillIntensity);
-    fillLight.position.set(-40, -30, -40);  // Adjusted positioning
-    scene.add(fillLight);
+    state.fillLight = new THREE.DirectionalLight(currentTheme.fillLight, currentTheme.fillIntensity);
+    state.fillLight.position.set(-40, -30, -40);
+    state.scene.add(state.fillLight);
 
-    // Softer point light for accent illumination
-    const pointLight = new THREE.PointLight(0xffffff, 0.4, 150);  // Reduced intensity and range
+    const pointLight = new THREE.PointLight(0xffffff, 0.4, 150);
     pointLight.position.set(0, 40, 40);
-    scene.add(pointLight);
+    state.scene.add(pointLight);
 
-    raycaster = new THREE.Raycaster();
-    mouse = new THREE.Vector2();
+    state.raycaster = new THREE.Raycaster();
+    state.mouse = new THREE.Vector2();
 }
 
-function setupControls() {
-    const controlManager = new CameraControlManager(camera, renderer);
+export function setupControls() {
+    const controlManager = new CameraControlManager(state.camera, state.renderer);
 
-    renderer.domElement.addEventListener('click', handleMouseClick);
-    renderer.domElement.addEventListener('mousemove', (event) => {
-        const rect = renderer.domElement.getBoundingClientRect();
-        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    state.renderer.domElement.addEventListener('click', handleMouseClick);
+    state.renderer.domElement.addEventListener('mousemove', (event) => {
+        const rect = state.renderer.domElement.getBoundingClientRect();
+        state.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        state.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     });
 
     return controlManager;
 }
 
-// Mouse interaction handling
-function handleMouseClick(event) {
-    if (!brainMeshes || brainMeshes.length === 0) return;
+function handleMouseClick() {
+    if (!state.brainMeshes || state.brainMeshes.length === 0) return;
 
-    raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(brainMeshes);
+    state.raycaster.setFromCamera(state.mouse, state.camera);
+    const intersects = state.raycaster.intersectObjects(state.brainMeshes);
 
     if (intersects.length > 0) {
         const intersectedObject = intersects[0].object;
@@ -136,49 +134,112 @@ function handleMouseClick(event) {
     }
 }
 
+/**
+ * Computes the significance-flip result (false-positive/negative risk) for
+ * a structure, when a raw p-value and NPVR reference value are available.
+ * Cohen's-d datasets are bridged to the t-statistic sigma_p formula via the
+ * exact d->t identity, since the paper defines no sigma_p for Cohen's d
+ * directly (see js/formulas.js).
+ */
+function computeFlipResultForStructure(structure) {
+    const navrInfo = state.navrData[structure];
+    const original = state.originalData[structure];
+    if (!navrInfo || !original || original.p_value == null) return null;
+
+    const statType = original.statistic_type;
+    const df = original.df || ((original.n_patients && original.n_controls)
+        ? original.n_patients + original.n_controls - 2
+        : null);
+
+    let sigmaP = null;
+    if (statType === STATISTIC_TYPES.COHEN_D) {
+        const t0 = implyTStatisticFromCohenD(original.cohen_d, original.n_patients, original.n_controls);
+        if (t0 != null && df) {
+            sigmaP = computeSigmaP(STATISTIC_TYPES.T, navrInfo.navr, { t: t0, df });
+        }
+    } else if (statType === STATISTIC_TYPES.T) {
+        sigmaP = computeSigmaP(STATISTIC_TYPES.T, navrInfo.navr, { t: original.cohen_d, df });
+    } else if (statType === STATISTIC_TYPES.F) {
+        sigmaP = computeSigmaP(STATISTIC_TYPES.F, navrInfo.navr, { F: original.cohen_d, df2: original.df2 });
+    } else if (statType === STATISTIC_TYPES.PARTIAL_R) {
+        sigmaP = computeSigmaP(STATISTIC_TYPES.PARTIAL_R, navrInfo.navr, {
+            r: original.cohen_d,
+            n: original.population_size,
+            k: original.k_covariates || 2,
+        });
+    }
+
+    if (sigmaP == null) return null;
+    return computeSignificanceFlip(original.p_value, sigmaP);
+}
+
 function showStructureInfo(userData) {
     const structureInfo = document.getElementById('structure-info');
     const currentCohenD = userData.cohen_d;
-    const isCurrentValid = !isNaN(currentCohenD) && currentCohenD !== null;
+    const isCurrentValid = !Number.isNaN(currentCohenD) && currentCohenD !== null;
 
-    // Check if this was thresholded by looking at original data
-    const originalValue = originalData[userData.structure]?.cohen_d;
-    const wasThresholded = !isCurrentValid && !isNaN(originalValue) && originalValue !== null;
+    const originalValue = state.originalData[userData.structure]?.cohen_d;
+    const wasThresholded = !isCurrentValid && !Number.isNaN(originalValue) && originalValue !== null;
+
+    const structureData = state.currentData[userData.structure] || state.originalData[userData.structure];
+    const statType = structureData?.statistic_type || STATISTIC_TYPES.COHEN_D;
+    const typeLabel = STATISTIC_LABELS[statType] || "Cohen's d";
 
     let cohenDDisplay;
     if (isCurrentValid) {
         cohenDDisplay = currentCohenD.toFixed(3);
     } else if (wasThresholded) {
-        cohenDDisplay = `<span style="color: #ff4444; font-weight: bold;">${originalValue.toFixed(3)}</span>`;
+        cohenDDisplay = `<span class="structure-info-thresholded-value">${originalValue.toFixed(3)}</span>`;
     } else {
-        cohenDDisplay = '<span style="color: #888;">No data</span>';
+        cohenDDisplay = '<span class="structure-info-nodata">No data</span>';
     }
 
-    // Get population size information
-    const structureData = currentData[userData.structure] || originalData[userData.structure];
-    const navrPopulation = navrData[userData.structure]?.population_size;
-    
+    const navrPopulation = state.navrData[userData.structure];
+    let thresholdValue = structureData?.threshold;
+    if (thresholdValue == null && navrPopulation) {
+        thresholdValue = computeThreshold(statType, navrPopulation.navr, {
+            n: structureData?.population_size,
+            r: statType === STATISTIC_TYPES.PARTIAL_R ? (structureData?.cohen_d ?? originalValue) : undefined,
+        });
+    }
+    const thresholdDisplay = thresholdValue != null
+        ? `<p class="structure-info-row"><strong>Noise-floor threshold:</strong> ${thresholdValue.toFixed(4)}</p>`
+        : '';
+    const partialRCaveat = (statType === STATISTIC_TYPES.PARTIAL_R && thresholdValue != null)
+        ? `<p class="structure-info-caveat">Lower-bound estimate - actual numerical noise may be higher.</p>`
+        : '';
+
     let populationDisplay = '';
-    if (structureData?.population_size || navrPopulation) {
-        const popSize = structureData?.population_size || navrPopulation;
-        populationDisplay = `<p style="margin: 2px 0;"><strong>Population size:</strong> ${popSize}</p>`;
-        
-        // Add breakdown if available
+    if (structureData?.population_size) {
+        populationDisplay = `<p class="structure-info-row"><strong>Population size:</strong> ${structureData.population_size}</p>`;
         if (structureData?.n_patients && structureData?.n_controls) {
-            populationDisplay += `<p style="margin: 2px 0; font-size: 0.9em; color: #888;">
+            populationDisplay += `<p class="structure-info-subtle">
                 Patients: ${structureData.n_patients}, Controls: ${structureData.n_controls}
             </p>`;
         }
     }
 
+    const flipResult = computeFlipResultForStructure(userData.structure);
+    let flipDisplay = '';
+    if (flipResult?.type === 'false_negative') {
+        flipDisplay = `<p class="structure-info-flip flip-warning">~${Math.round(flipResult.probability * 100)}% chance this non-significant result is actually a false negative due to numerical noise.</p>`;
+    } else if (flipResult?.type === 'false_positive') {
+        flipDisplay = `<p class="structure-info-flip flip-danger">~${Math.round(flipResult.probability * 100)}% chance this significant result is actually a false positive due to numerical noise.</p>`;
+    } else if (flipResult?.type === 'invalid' && flipResult.reason === 'beta_params_undefined') {
+        flipDisplay = `<p class="structure-info-flip flip-muted">Significance-flip risk not computable for this structure.</p>`;
+    }
+
     structureInfo.innerHTML = `
-        <div style="padding: 10px; background: rgba(0,0,0,0.1); border-radius: 5px;">
-            <h4 style="margin: 0 0 8px 0; color: #4fc3f7;">${userData.structure}</h4>
-            <p style="margin: 2px 0;"><strong>Type:</strong> ${userData.type}</p>
-            <p style="margin: 2px 0;"><strong>Hemisphere:</strong> ${userData.hemisphere}</p>
-            <p style="margin: 2px 0;"><strong>Cohen's d:</strong> ${cohenDDisplay}</p>
-            ${isCurrentValid ? `<p style="margin: 2px 0;"><strong>Effect size:</strong> ${getEffectSizeLabel(Math.abs(currentCohenD))}</p>` : ''}
+        <div class="structure-info-card">
+            <h4 class="structure-info-title">${userData.structure}</h4>
+            <p class="structure-info-row"><strong>Type:</strong> ${userData.type}</p>
+            <p class="structure-info-row"><strong>Hemisphere:</strong> ${userData.hemisphere}</p>
+            <p class="structure-info-row"><strong>${typeLabel}:</strong> ${cohenDDisplay}</p>
+            ${isCurrentValid && statType === STATISTIC_TYPES.COHEN_D ? `<p class="structure-info-row"><strong>Effect size:</strong> ${getEffectSizeLabel(Math.abs(currentCohenD))}</p>` : ''}
+            ${thresholdDisplay}
+            ${partialRCaveat}
             ${populationDisplay}
+            ${flipDisplay}
         </div>
     `;
 }
@@ -190,40 +251,40 @@ function getEffectSizeLabel(absCohenD) {
     return 'Large';
 }
 
-// Fixed function for color mapping from Cohen's d value
-function getColorFromCohenD(cohenD) {
-    if (isNaN(cohenD) || cohenD === null) {
-        return { r: 0.5, g: 0.5, b: 0.5 }; // Gray for undefined values
-    }
+// Diverging blue/red pair (dataviz skill, references/palette.md) with a
+// neutral gray midpoint - not pure white, which read as blown-out against
+// the light theme's near-white scene background.
+const DIVERGING_NEGATIVE = { r: 0x39 / 255, g: 0x87 / 255, b: 0xe5 / 255 }; // #3987e5
+const DIVERGING_NEUTRAL = { r: 0.5, g: 0.5, b: 0.5 };
+const DIVERGING_POSITIVE = { r: 0xe6 / 255, g: 0x67 / 255, b: 0x67 / 255 }; // #e66767
 
-    const { min, max } = colorMapping;
-    const normalizedValue = Math.max(0, Math.min(1, (cohenD - min) / (max - min)));
-
-    let r, g, b;
-    if (normalizedValue < 0.5) {
-        // Transition from Blue to White
-        const t = normalizedValue * 2;
-        r = t;
-        g = t;
-        b = 1.0;
-    } else {
-        // Transition from White to Red
-        const t = (normalizedValue - 0.5) * 2;
-        r = 1.0;
-        g = 1.0 - t;
-        b = 1.0 - t;
-    }
-
-    return { r, g, b };
+function lerpColor(a, b, t) {
+    return {
+        r: a.r + (b.r - a.r) * t,
+        g: a.g + (b.g - a.g) * t,
+        b: a.b + (b.b - a.b) * t,
+    };
 }
 
-function toggleShowThresholded() {
-    showThresholdedRegions = document.getElementById('showThresholdedCheck').checked;
-    console.log('Show thresholded regions:', showThresholdedRegions);
+export function getColorFromCohenD(cohenD) {
+    if (Number.isNaN(cohenD) || cohenD === null) {
+        return { r: 0.5, g: 0.5, b: 0.5 };
+    }
+
+    const { min, max } = state.colorMapping;
+    const normalizedValue = Math.max(0, Math.min(1, (cohenD - min) / (max - min)));
+
+    if (normalizedValue < 0.5) {
+        return lerpColor(DIVERGING_NEGATIVE, DIVERGING_NEUTRAL, normalizedValue * 2);
+    }
+    return lerpColor(DIVERGING_NEUTRAL, DIVERGING_POSITIVE, (normalizedValue - 0.5) * 2);
+}
+
+export function toggleShowThresholded() {
+    state.showThresholdedRegions = document.getElementById('showThresholdedCheck').checked;
     updateBrainVisualization();
 }
 
-// Helper function to convert hex color to RGB object
 function hexToRgb(hex) {
     const r = parseInt(hex.slice(1, 3), 16) / 255;
     const g = parseInt(hex.slice(3, 5), 16) / 255;
@@ -231,137 +292,109 @@ function hexToRgb(hex) {
     return { r, g, b };
 }
 
-// Helper function to convert hex color to THREE.js color value
 function hexToThreeColor(hex) {
     return parseInt(hex.slice(1), 16);
 }
 
-// Update thresholded regions color
-function updateThresholdedColor() {
+export function updateThresholdedColor() {
     const colorPicker = document.getElementById('thresholdedColorPicker');
-    thresholdedColor = hexToRgb(colorPicker.value);
-    console.log('Thresholded color updated:', thresholdedColor);
+    state.thresholdedColor = hexToRgb(colorPicker.value);
     updateBrainVisualization();
 }
 
-// Update scene background color
-function updateBackgroundColor() {
+export function updateBackgroundColor() {
     const colorPicker = document.getElementById('backgroundColorPicker');
-    sceneBackgroundColor = hexToThreeColor(colorPicker.value);
-    if (scene) {
-        scene.background = new THREE.Color(sceneBackgroundColor);
+    state.sceneBackgroundColor = hexToThreeColor(colorPicker.value);
+    if (state.scene) {
+        state.scene.background = new THREE.Color(state.sceneBackgroundColor);
     }
-    console.log('Background color updated:', colorPicker.value);
 }
 
-// Reset colors to default based on current theme
-function resetSceneColors() {
-    // Reset thresholded color
+export function resetSceneColors() {
     document.getElementById('thresholdedColorPicker').value = '#333333';
-    thresholdedColor = { r: 0.2, g: 0.2, b: 0.2 };
+    state.thresholdedColor = { r: 0.2, g: 0.2, b: 0.2 };
 
-    // Reset background color based on current theme
-    const currentTheme = isDarkTheme ? 'dark' : 'light';
+    const currentTheme = state.isDarkTheme ? 'dark' : 'light';
     const themeSettings = sceneThemes[currentTheme];
 
     document.getElementById('backgroundColorPicker').value = themeSettings.backgroundHex;
-    sceneBackgroundColor = themeSettings.background;
-    if (scene) {
-        scene.background = new THREE.Color(sceneBackgroundColor);
+    state.sceneBackgroundColor = themeSettings.background;
+    if (state.scene) {
+        state.scene.background = new THREE.Color(state.sceneBackgroundColor);
     }
 
     updateBrainVisualization();
-    console.log('Scene colors reset to default for', currentTheme, 'theme');
 }
 
-// Update scene lighting and background for theme
 function updateSceneTheme(theme) {
-    if (!scene || !ambientLight || !directionalLight || !fillLight || !hemisphereLight) return;
+    if (!state.scene || !state.ambientLight || !state.directionalLight || !state.fillLight || !state.hemisphereLight) return;
 
     const themeSettings = sceneThemes[theme];
 
-    // Update background
-    scene.background = new THREE.Color(themeSettings.background);
-    sceneBackgroundColor = themeSettings.background;
+    state.scene.background = new THREE.Color(themeSettings.background);
+    state.sceneBackgroundColor = themeSettings.background;
 
-    // Update background color picker to reflect theme change
-    document.getElementById('backgroundColorPicker').value = themeSettings.backgroundHex;
+    const bgPicker = document.getElementById('backgroundColorPicker');
+    if (bgPicker) bgPicker.value = themeSettings.backgroundHex;
 
-    // Update ambient lighting for diffusion
-    ambientLight.color.setHex(themeSettings.ambientLight);
-    ambientLight.intensity = themeSettings.ambientIntensity;
+    state.ambientLight.color.setHex(themeSettings.ambientLight);
+    state.ambientLight.intensity = themeSettings.ambientIntensity;
 
-    // Update hemisphere light for natural diffusion
-    hemisphereLight.color.setHex(themeSettings.hemisphereLight);
-    hemisphereLight.groundColor.setHex(themeSettings.hemisphereGroundColor);
-    hemisphereLight.intensity = themeSettings.hemisphereIntensity;
+    state.hemisphereLight.color.setHex(themeSettings.hemisphereLight);
+    state.hemisphereLight.groundColor.setHex(themeSettings.hemisphereGroundColor);
+    state.hemisphereLight.intensity = themeSettings.hemisphereIntensity;
 
-    // Update directional light with softer settings
-    directionalLight.color.setHex(themeSettings.directionalLight);
-    directionalLight.intensity = themeSettings.directionalIntensity;
+    state.directionalLight.color.setHex(themeSettings.directionalLight);
+    state.directionalLight.intensity = themeSettings.directionalIntensity;
 
-    // Update fill light
-    fillLight.color.setHex(themeSettings.fillLight);
-    fillLight.intensity = themeSettings.fillIntensity;
-
-    console.log(`Scene updated for ${theme} theme with diffused lighting`);
+    state.fillLight.color.setHex(themeSettings.fillLight);
+    state.fillLight.intensity = themeSettings.fillIntensity;
 }
 
-// Theme switching functionality
-let isDarkTheme = true;
-
-function toggleTheme() {
+export function toggleTheme() {
     const body = document.body;
     const themeButton = document.getElementById('themeToggle');
 
-    if (isDarkTheme) {
-        // Switch to light theme
+    if (state.isDarkTheme) {
         body.classList.add('light-theme');
-        themeButton.textContent = '☀️';
-        isDarkTheme = false;
+        if (themeButton) themeButton.textContent = '☀️';
+        state.isDarkTheme = false;
         updateSceneTheme('light');
-        console.log('Switched to light theme');
     } else {
-        // Switch to dark theme
         body.classList.remove('light-theme');
-        themeButton.textContent = '🌙';
-        isDarkTheme = true;
+        if (themeButton) themeButton.textContent = '🌙';
+        state.isDarkTheme = true;
         updateSceneTheme('dark');
-        console.log('Switched to dark theme');
     }
 }
 
-function updateBrainVisualization() {
-    if (!brainMeshes) return;
+export function updateBrainVisualization() {
+    if (!state.brainMeshes) return;
 
-    brainMeshes.forEach(mesh => {
+    state.brainMeshes.forEach(mesh => {
         const userData = mesh.userData;
         if (!userData || !userData.structure) return;
 
-        const structureData = currentData[userData.structure];
+        const structureData = state.currentData[userData.structure];
         if (!structureData) return;
 
         const cohenD = structureData.cohen_d;
         let colorRGB;
 
-        // Check if this is a thresholded region (NaN Cohen's d) and if we should show it
-        const isThresholded = isNaN(cohenD) || cohenD === null;
+        const isThresholded = Number.isNaN(cohenD) || cohenD === null;
 
-        if (isThresholded && showThresholdedRegions) {
-            // Show thresholded regions in custom color
-            colorRGB = thresholdedColor;
-        } else if (isThresholded && !showThresholdedRegions) {
-            // Hide thresholded regions (default behavior)
+        if (isThresholded && state.showThresholdedRegions) {
+            colorRGB = state.thresholdedColor;
+        } else if (isThresholded && !state.showThresholdedRegions) {
             colorRGB = { r: 0.5, g: 0.5, b: 0.5 };
         } else {
-            // Normal color mapping for valid Cohen's d values
             colorRGB = getColorFromCohenD(cohenD);
         }
 
         if (mesh.material) {
             mesh.material.color.setRGB(colorRGB.r, colorRGB.g, colorRGB.b);
 
-            if (isThresholded && !showThresholdedRegions) {
+            if (isThresholded && !state.showThresholdedRegions) {
                 mesh.material.opacity = 0.3;
                 mesh.material.transparent = true;
             } else {
@@ -372,46 +405,27 @@ function updateBrainVisualization() {
 
         mesh.userData.cohen_d = cohenD;
     });
-
-    console.log('Updated brain visualization colors');
 }
 
-// View and display controls
-function setView(view) {
-    currentView = view;
-
-    // Update button states
-    document.querySelectorAll('#corticalBtn, #subcorticalBtn').forEach(btn => {
-        btn.classList.remove('active');
-    });
-    document.getElementById(view + 'Btn').classList.add('active');
-
-    // Reload meshes with new view
-    if (Object.keys(currentData).length > 0) {
-        loadBrainMeshes();
-    }
-}
-
-function toggleWireframe() {
-    isWireframe = !isWireframe;
-    brainMeshes.forEach(mesh => {
+export function toggleWireframe() {
+    state.isWireframe = !state.isWireframe;
+    state.brainMeshes.forEach(mesh => {
         if (mesh.material && !mesh.userData.isBrainOutline) {
-            mesh.material.wireframe = isWireframe;
+            mesh.material.wireframe = state.isWireframe;
         }
     });
 }
 
-function resetView() {
-    if (window.cameraControls) {
-        window.cameraControls.reset();
+export function resetView() {
+    if (state.cameraControls) {
+        state.cameraControls.reset();
     }
 }
 
-function toggleInfo() {
-    console.log('Toggling info panels visibility');
+export function toggleInfo() {
     const interactionPanel = document.getElementById('interaction-panel');
     const regionInfoPanel = document.getElementById('region-info-panel');
-    const button = document.querySelector('button[onclick="toggleInfo()"]');
+    const button = document.getElementById('toggleInfoBtn');
 
     const isVisible = interactionPanel.style.display !== 'none';
 
@@ -426,45 +440,20 @@ function toggleInfo() {
     }
 }
 
-function debugMeshes() {
+export function debugMeshes() {
     console.log('=== MESH DEBUG INFO ===');
-    console.log(`Total meshes in scene: ${brainMeshes.length}`);
-    console.log(`Current data entries: ${Object.keys(currentData).length}`);
-    console.log(`Current view: ${currentView}`);
-    console.log(`Current atlas: ${currentAtlas}`);
+    console.log(`Total meshes in scene: ${state.brainMeshes.length}`);
+    console.log(`Current data entries: ${Object.keys(state.currentData).length}`);
+    console.log(`Current view: ${state.currentView}`);
+    console.log(`Current atlas: ${state.currentAtlas}`);
 
-    brainMeshes.forEach((mesh, index) => {
+    state.brainMeshes.forEach((mesh, index) => {
         const userData = mesh.userData;
-        const structure = userData.structure;
-        const cohenD = userData.cohen_d;
-        console.log(`${index + 1}. ${structure}: Cohen's d = ${cohenD}, Type = ${userData.type}`);
+        console.log(`${index + 1}. ${userData.structure}: value = ${userData.cohen_d}, Type = ${userData.type}`);
     });
 }
 
-// Statistics and color mapping
-function updateStatistics() {
-    if (Object.keys(currentData).length === 0) {
-        document.getElementById('validCount').textContent = '0';
-        document.getElementById('nanCount').textContent = '0';
-        document.getElementById('totalCount').textContent = '0';
-        document.getElementById('meanCohen').textContent = '0.00';
-        return;
-    }
-
-    const cohenDValues = Object.values(currentData).map(d => d.cohen_d);
-    const validValues = cohenDValues.filter(d => !isNaN(d) && d !== null);
-    const nanCount = cohenDValues.length - validValues.length;
-
-    const mean = validValues.length > 0 ?
-        validValues.reduce((sum, val) => sum + val, 0) / validValues.length : 0;
-
-    document.getElementById('validCount').textContent = validValues.length.toString();
-    document.getElementById('nanCount').textContent = nanCount.toString();
-    document.getElementById('totalCount').textContent = cohenDValues.length.toString();
-    document.getElementById('meanCohen').textContent = mean.toFixed(3);
-}
-
-function updateColorMapping() {
+export function updateColorMapping() {
     const minVal = parseFloat(document.getElementById('minRange').value);
     const maxVal = parseFloat(document.getElementById('maxRange').value);
 
@@ -473,8 +462,8 @@ function updateColorMapping() {
         return;
     }
 
-    colorMapping.min = minVal;
-    colorMapping.max = maxVal;
+    state.colorMapping.min = minVal;
+    state.colorMapping.max = maxVal;
 
     document.getElementById('minLabel').textContent = minVal.toFixed(1);
     document.getElementById('maxLabel').textContent = maxVal.toFixed(1);
@@ -483,73 +472,41 @@ function updateColorMapping() {
     updateColorbar();
 }
 
-function autoRange() {
-    if (Object.keys(currentData).length === 0) return;
+export function autoRange() {
+    if (Object.keys(state.currentData).length === 0) return;
 
-    const cohenDValues = Object.values(currentData)
+    const values = Object.values(state.currentData)
         .map(d => d.cohen_d)
-        .filter(d => !isNaN(d) && d !== null);
+        .filter(d => !Number.isNaN(d) && d !== null);
 
-    if (cohenDValues.length === 0) return;
+    if (values.length === 0) return;
 
-    const min = Math.min(...cohenDValues);
-    const max = Math.max(...cohenDValues);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
     const padding = (max - min) * 0.1;
 
-    colorMapping.min = min - padding;
-    colorMapping.max = max + padding;
+    state.colorMapping.min = min - padding;
+    state.colorMapping.max = max + padding;
 
-    document.getElementById('minRange').value = colorMapping.min.toFixed(1);
-    document.getElementById('maxRange').value = colorMapping.max.toFixed(1);
-    document.getElementById('minLabel').textContent = colorMapping.min.toFixed(1);
-    document.getElementById('maxLabel').textContent = colorMapping.max.toFixed(1);
+    document.getElementById('minRange').value = state.colorMapping.min.toFixed(1);
+    document.getElementById('maxRange').value = state.colorMapping.max.toFixed(1);
+    document.getElementById('minLabel').textContent = state.colorMapping.min.toFixed(1);
+    document.getElementById('maxLabel').textContent = state.colorMapping.max.toFixed(1);
 
     updateBrainVisualization();
     updateColorbar();
 }
 
-function updateColorbar() {
+export function updateColorbar() {
     const colorbar = document.getElementById('colorbar');
-    const gradient = `linear-gradient(to right, 
-    rgb(51, 51, 255) 0%,
-    rgb(255, 255, 255) 50%, 
-    rgb(255, 51, 51) 100%)`;
+    const gradient = 'linear-gradient(to right, #3987e5 0%, #808080 50%, #e66767 100%)';
     colorbar.style.background = gradient;
 }
 
-// Event handlers
-function handleAtlasChange() {
-    currentAtlas = document.getElementById('atlasSelect').value;
-    if (Object.keys(currentData).length > 0) {
-        loadBrainMeshes();
-    }
-}
-
-function handleMetricChange() {
-    // This would trigger reloading of NAVR data if it was loaded
-    if (navrDataLoaded) {
-        console.log('Metric changed - you may need to reload NAVR data');
-    }
-}
-
-function handleResize() {
-    camera.aspect = (window.innerWidth - 320) / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth - 320, window.innerHeight);
-}
-
-// Error handling
-function showError(message) {
-    const loading = document.getElementById('loading');
-    loading.style.display = 'block';
-    loading.innerHTML = `
-        <div style="text-align: center; color: #ff6b6b;">
-            <h3 style="color: #ff6b6b;">⚠️ Error</h3>
-            <p>${message}</p>
-            <button onclick="document.getElementById('loading').style.display='none'" 
-                    style="background: #ff6b6b; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin-top: 10px;">
-                Close
-            </button>
-        </div>
-    `;
+export function handleResize() {
+    if (!state.camera || !state.renderer) return;
+    const { width, height } = getCanvasSize();
+    state.camera.aspect = width / height;
+    state.camera.updateProjectionMatrix();
+    state.renderer.setSize(width, height);
 }
