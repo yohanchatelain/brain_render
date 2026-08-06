@@ -18,6 +18,7 @@ import {
     STATISTIC_COLUMNS,
     detectStatisticType,
     extractStatisticValue,
+    thresholdRequiresPopulationSize,
     normalizeStructureName,
     getHemisphere,
     getStructureType,
@@ -231,9 +232,11 @@ export function processCsvData(data, options = {}) {
     updateStatistics();
     updateStatisticTypeIndicator(statisticType, matchedColumn);
 
-    if (statisticType === STATISTIC_TYPES.FLIP_PROBABILITY) {
-        hideThresholdWarning();
-    } else if (processedCount > 0 && missingPopulationSizeCount === processedCount) {
+    if (
+        thresholdRequiresPopulationSize(statisticType) &&
+        processedCount > 0 &&
+        missingPopulationSizeCount === processedCount
+    ) {
         showThresholdWarning(
             'This dataset has no "population_size" column - thresholding cannot be computed ' +
             'until one is added (see the upload instructions).'
@@ -493,11 +496,13 @@ function handleSuccessfulNavrLoad(loadResults) {
 }
 
 function handleFailedNavrLoad(navrFiles) {
-    const fileList = Object.values(navrFiles).join('\n');
-    showError(
-        `Could not load NPVR data files. Expected files:<br>${fileList}` +
-        `<br><br>This atlas/metric combination may not have reference data yet.`
-    );
+    const messageLines = [
+        'Could not load NPVR data files. Expected files:',
+        ...Object.values(navrFiles),
+        '',
+        'This atlas/metric combination may not have reference data yet.',
+    ];
+    showError(messageLines.join('\n'));
 }
 
 /** NAVR/NPVR reference CSV columns: region,hemisphere,NAVR (cortical). */

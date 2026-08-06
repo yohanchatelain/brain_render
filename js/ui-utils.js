@@ -34,18 +34,26 @@ export function updateElementText(elementId, text) {
 export function showError(message) {
   const loading = document.getElementById('loading');
   if (!loading) return;
+
+  const errorContainer = document.createElement('div');
+  errorContainer.className = 'loading-error';
+
+  const title = document.createElement('h3');
+  title.textContent = '⚠️ Error';
+
+  const messageElement = document.createElement('p');
+  messageElement.textContent = String(message);
+
+  const dismissBtn = document.createElement('button');
+  dismissBtn.type = 'button';
+  dismissBtn.id = 'dismissErrorBtn';
+  dismissBtn.className = 'error-dismiss-btn';
+  dismissBtn.textContent = 'Close';
+  dismissBtn.addEventListener('click', () => {
+    loading.style.display = 'none';
+  });
+
+  errorContainer.append(title, messageElement, dismissBtn);
   loading.style.display = 'block';
-  loading.innerHTML = `
-        <div class="loading-error">
-            <h3>⚠️ Error</h3>
-            <p>${message}</p>
-            <button type="button" id="dismissErrorBtn" class="error-dismiss-btn">Close</button>
-        </div>
-    `;
-  const dismissBtn = document.getElementById('dismissErrorBtn');
-  if (dismissBtn) {
-    dismissBtn.addEventListener('click', () => {
-      loading.style.display = 'none';
-    });
-  }
+  loading.replaceChildren(errorContainer);
 }

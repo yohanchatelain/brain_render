@@ -4,6 +4,7 @@ import {
     STATISTIC_TYPES,
     detectStatisticType,
     extractStatisticValue,
+    thresholdRequiresPopulationSize,
     cohenDThreshold,
     tThreshold,
     ancovaFThreshold,
@@ -57,6 +58,14 @@ test('cohenDThreshold: null (not 0/NaN) for missing/zero/negative population siz
 // =============================================================================
 // Multi-statistic thresholds
 // =============================================================================
+
+test('thresholdRequiresPopulationSize: only d and partial r need population_size', () => {
+    assert.equal(thresholdRequiresPopulationSize(STATISTIC_TYPES.COHEN_D), true);
+    assert.equal(thresholdRequiresPopulationSize(STATISTIC_TYPES.PARTIAL_R), true);
+    assert.equal(thresholdRequiresPopulationSize(STATISTIC_TYPES.T), false);
+    assert.equal(thresholdRequiresPopulationSize(STATISTIC_TYPES.F), false);
+    assert.equal(thresholdRequiresPopulationSize(STATISTIC_TYPES.FLIP_PROBABILITY), false);
+});
 
 test('tThreshold: equals |navr|, no n-dependence', () => {
     assert.equal(tThreshold(0.15), 0.15);

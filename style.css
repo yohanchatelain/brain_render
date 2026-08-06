@@ -549,6 +549,10 @@ button:disabled {
     margin-bottom: 10px;
 }
 
+.loading-error p {
+    white-space: pre-line;
+}
+
 .loading-welcome-hint {
     font-size: 12px;
     opacity: 0.8;

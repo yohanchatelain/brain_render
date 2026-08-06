@@ -19,6 +19,7 @@ test('t-statistic CSV: detected, thresholded, and rendered without errors', asyn
 
     await expect(page.locator('#totalCount')).toHaveText('3', { timeout: 15000 });
     await expect(page.locator('#statisticTypeIndicator')).toContainText('Two-sample t');
+    await expect(page.locator('#thresholdWarning')).toBeHidden();
     await expect(page.locator('#valueModeSelect')).toHaveValue('statistic');
     await expect(page.locator('#colorbarValueLabel')).toHaveText('Statistical test value');
 
