@@ -23,10 +23,17 @@ import {
     getStructureType,
     computeThreshold,
     aggregateStatistics,
+    countSignificantRegions,
     selectRawPValue,
 } from './formulas.js';
 import { createLogger, getElement, updateElementText, showError } from './ui-utils.js';
-import { autoRange, updateBrainVisualization } from './scene-renderer.js';
+import {
+    VISUALIZATION_MODES,
+    autoRange,
+    getVisualizationValue,
+    setVisualizationMode,
+    updateBrainVisualization,
+} from './scene-renderer.js';
 import { loadBrainMeshes } from './mesh-loader.js';
 
 const logDebug = createLogger('DATA');
@@ -54,9 +61,42 @@ const DATA_CONFIG = {
         VALID_COUNT: 'validCount',
         NAN_COUNT: 'nanCount',
         TOTAL_COUNT: 'totalCount',
+        SIGNIFICANT_COUNT: 'significantCount',
         MEAN_COHEN: 'meanCohen',
     },
 };
+
+function parseOptionalBoolean(value) {
+    if (value === true || value === false) return value;
+    if (value === 1 || value === '1') return true;
+    if (value === 0 || value === '0') return false;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (normalized === 'true') return true;
+        if (normalized === 'false') return false;
+    }
+    return null;
+}
+
+function parseOptionalNumber(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+function extractStatisticStd(row, statisticType) {
+    const candidates = [row.std_statistic, row.statistic_std];
+    if (statisticType === STATISTIC_TYPES.T) candidates.push(row.std_t);
+    if (statisticType === STATISTIC_TYPES.F) candidates.push(row.std_F);
+    if (statisticType === STATISTIC_TYPES.PARTIAL_R) candidates.push(row.std_r);
+    if (statisticType === STATISTIC_TYPES.COHEN_D) candidates.push(row.std_d, row.std_cohen_d);
+
+    for (const candidate of candidates) {
+        const parsed = parseOptionalNumber(candidate);
+        if (parsed !== null) return parsed;
+    }
+    return null;
+}
 
 function validateDataExists(operation) {
     if (Object.keys(state.currentData).length === 0) {
@@ -102,6 +142,12 @@ export function processCsvData(data, options = {}) {
     state.currentData = {};
     state.originalData = {};
     state.currentStatisticType = statisticType;
+    setVisualizationMode(
+        statisticType === STATISTIC_TYPES.FLIP_PROBABILITY
+            ? VISUALIZATION_MODES.FLIP_PROBABILITY
+            : VISUALIZATION_MODES.STATISTIC,
+        false,
+    );
 
     let processedCount = 0;
     let skippedCount = 0;
@@ -153,6 +199,20 @@ export function processCsvData(data, options = {}) {
                 df2: parseInt(row.df2 ?? row.df_residual ?? row.residual_df) || null,
                 k_covariates: parseInt(row.k ?? row.n_covariates) || null,
                 p_value: selectRawPValue(row),
+                alpha: parseOptionalNumber(row.alpha) ?? 0.05,
+                std_p: parseOptionalNumber(row.std_p),
+                source_statistic_value: parseOptionalNumber(
+                    row.statistic_value ?? row.source_statistic_value
+                ),
+                statistic_std: extractStatisticStd(row, statisticType),
+                probability_significant: parseOptionalNumber(row.probability_significant),
+                originally_significant: parseOptionalBoolean(row.originally_significant),
+                precomputed_flip_probability: statisticType === STATISTIC_TYPES.FLIP_PROBABILITY
+                    ? value
+                    : null,
+                source_test: row.source_test || null,
+                source_analysis: row.source_analysis || null,
+                source_group: row.source_group || null,
             };
 
             state.currentData[normalizedStructure] = structureData;
@@ -171,7 +231,9 @@ export function processCsvData(data, options = {}) {
     updateStatistics();
     updateStatisticTypeIndicator(statisticType, matchedColumn);
 
-    if (processedCount > 0 && missingPopulationSizeCount === processedCount) {
+    if (statisticType === STATISTIC_TYPES.FLIP_PROBABILITY) {
+        hideThresholdWarning();
+    } else if (processedCount > 0 && missingPopulationSizeCount === processedCount) {
         showThresholdWarning(
             'This dataset has no "population_size" column - thresholding cannot be computed ' +
             'until one is added (see the upload instructions).'
@@ -195,10 +257,6 @@ function updateStatisticTypeIndicator(statisticType, matchedColumn) {
             ? `Detected: ${label} (column: ${matchedColumn})`
             : `Detected: ${label}`;
     }
-    const colorbarLabel = getElement(DATA_CONFIG.SELECTORS.COLORBAR_VALUE_LABEL, 'DATA');
-    if (colorbarLabel) {
-        colorbarLabel.textContent = label;
-    }
 }
 
 function showThresholdWarning(message) {
@@ -218,6 +276,7 @@ function hideThresholdWarning() {
 }
 
 function resetThresholdingState() {
+    const isDerivedFlipProbability = state.currentStatisticType === STATISTIC_TYPES.FLIP_PROBABILITY;
     state.isThresholded = false;
     state.navrDataLoaded = false;
     state.navrData = {};
@@ -225,11 +284,16 @@ function resetThresholdingState() {
     const toggleBtn = getElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN, 'DATA');
     if (toggleBtn) {
         toggleBtn.disabled = true;
-        toggleBtn.textContent = 'Apply Threshold';
+        toggleBtn.textContent = isDerivedFlipProbability ? 'Threshold Not Applicable' : 'Apply Threshold';
         toggleBtn.classList.remove('is-active-threshold');
     }
 
-    updateElementText(DATA_CONFIG.SELECTORS.THRESHOLD_STATUS, 'No NPVR data loaded');
+    updateElementText(
+        DATA_CONFIG.SELECTORS.THRESHOLD_STATUS,
+        isDerivedFlipProbability
+            ? 'Derived significance-flip probabilities — no additional NPVR threshold applies'
+            : 'No NPVR data loaded'
+    );
     hideThresholdWarning();
 }
 
@@ -241,6 +305,7 @@ function enableDataExport() {
 }
 
 function scheduleNavrAutoLoad() {
+    if (state.currentStatisticType === STATISTIC_TYPES.FLIP_PROBABILITY) return;
     const metricSelect = getElement(DATA_CONFIG.SELECTORS.METRIC_UPLOAD, 'DATA');
     if (metricSelect && metricSelect.value) {
         logDebug('Scheduling auto-load of NPVR data');
@@ -420,6 +485,11 @@ function handleSuccessfulNavrLoad(loadResults) {
             state.originalData[structure] = { ...state.currentData[structure] };
         });
     }
+
+    if (state.visualizationMode === VISUALIZATION_MODES.FLIP_PROBABILITY) {
+        autoRange();
+        updateStatistics();
+    }
 }
 
 function handleFailedNavrLoad(navrFiles) {
@@ -481,6 +551,10 @@ function processSubcorticalNavrData(csvText) {
 // =============================================================================
 
 export function toggleThresholding() {
+    if (state.currentStatisticType === STATISTIC_TYPES.FLIP_PROBABILITY) {
+        showError('Significance-flip probabilities are already derived from NPVR; no additional threshold applies.');
+        return;
+    }
     if (!state.navrDataLoaded) {
         showError('Please load NPVR data first.');
         return;
@@ -598,6 +672,11 @@ export function updateMeshUserData() {
         const userData = mesh.userData;
         if (userData && userData.structure && state.currentData[userData.structure]) {
             userData.cohen_d = state.currentData[userData.structure].cohen_d;
+            userData.visualization_value = getVisualizationValue(
+                state.currentData[userData.structure],
+                state.visualizationMode,
+                userData.structure,
+            );
         }
     });
 }
@@ -612,12 +691,16 @@ export function updateStatistics() {
         return;
     }
 
-    const values = Object.values(state.currentData).map(d => d.cohen_d);
+    const values = Object.entries(state.currentData).map(([structure, data]) =>
+        getVisualizationValue(data, state.visualizationMode, structure)
+    );
     const { validCount, nanCount, totalCount, mean } = aggregateStatistics(values);
+    const significantCount = countSignificantRegions(Object.values(state.originalData));
 
     updateElementText(DATA_CONFIG.STATISTICS.VALID_COUNT, validCount.toString());
     updateElementText(DATA_CONFIG.STATISTICS.NAN_COUNT, nanCount.toString());
     updateElementText(DATA_CONFIG.STATISTICS.TOTAL_COUNT, totalCount.toString());
+    updateElementText(DATA_CONFIG.STATISTICS.SIGNIFICANT_COUNT, significantCount.toString());
     updateElementText(DATA_CONFIG.STATISTICS.MEAN_COHEN, mean.toFixed(3));
 
     logDebug(`Statistics updated: ${validCount} valid, ${nanCount} thresholded, mean = ${mean.toFixed(3)}`);
@@ -627,6 +710,7 @@ function resetStatisticsDisplay() {
     updateElementText(DATA_CONFIG.STATISTICS.VALID_COUNT, '0');
     updateElementText(DATA_CONFIG.STATISTICS.NAN_COUNT, '0');
     updateElementText(DATA_CONFIG.STATISTICS.TOTAL_COUNT, '0');
+    updateElementText(DATA_CONFIG.STATISTICS.SIGNIFICANT_COUNT, '0');
     updateElementText(DATA_CONFIG.STATISTICS.MEAN_COHEN, '0.00');
 }
 
@@ -673,6 +757,15 @@ function prepareExportData() {
             Type: current.type,
             Is_thresholded: Number.isNaN(current.cohen_d) && !Number.isNaN(original?.cohen_d),
             Noise_floor_threshold: current.threshold ?? null,
+            Reported_p_value: original?.p_value ?? null,
+            Numerical_p_value_sd: original?.std_p ?? null,
+            Probability_significant: original?.probability_significant ?? null,
+            Originally_significant: original?.originally_significant ?? null,
+            Significance_flip_probability: original?.precomputed_flip_probability ?? null,
+            Alpha: original?.alpha ?? null,
+            Source_test: original?.source_test ?? null,
+            Source_analysis: original?.source_analysis ?? null,
+            Source_group: original?.source_group ?? null,
             Original_name: current.originalName || structure
         });
     });

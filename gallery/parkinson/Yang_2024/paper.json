@@ -1,0 +1,10 @@
+{
+  "title": "Yang 2024",
+  "url": "https://www.nature.com/articles/s41598-024-58187-4",
+  "authors": "Yang et al.",
+  "year": "2024",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

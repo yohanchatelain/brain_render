@@ -361,6 +361,43 @@ button:disabled {
     box-sizing: border-box;
 }
 
+.value-mode-controls,
+.color-map-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 8px;
+}
+
+.value-mode-controls {
+    align-items: flex-start;
+    flex-direction: column;
+}
+
+.value-mode-controls select,
+.color-map-controls select {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+}
+
+.color-map-pickers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.color-map-pickers .color-picker-field {
+    min-width: 0;
+    text-align: center;
+}
+
+.color-map-pickers input[type="color"] {
+    width: 100%;
+    min-width: 0;
+}
+
 .color-picker-row {
     display: flex;
     gap: 10px;
@@ -686,6 +723,29 @@ input[type="number"] {
 
 .paper-url:hover {
     text-decoration: underline;
+}
+
+.paper-bibtex {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.paper-bibtex summary {
+    cursor: pointer;
+    color: var(--text-accent);
+}
+
+.paper-bibtex pre {
+    margin: 8px 0 0;
+    padding: 8px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    font-size: 10px;
 }
 
 .upload-warning {

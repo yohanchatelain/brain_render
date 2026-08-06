@@ -1,0 +1,4 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+Left-Cerebellum-White-Matter,0.027795786080274554,0.013,4.884,0.05,0.014112834901219689,0.8384941314838494,0.9722042139197254,True,43,F,cross-sectional,
+Left-Amygdala,0.12969477440404353,0.024,4.12,0.05,0.024634953574605406,0.9436809916031409,0.8703052255959565,True,43,F,cross-sectional,
+Right-Amygdala,0.005931939122746699,0.005,6.01,0.05,0.008956155320083618,0.9843078752001587,0.9940680608772533,True,43,F,cross-sectional,

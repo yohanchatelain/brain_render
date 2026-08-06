@@ -41,7 +41,41 @@ function updateStatus(message) {
     logDebug(`Status: ${message}`);
 }
 
-function populateDropdown(selectId, items, placeholder = null) {
+const SUBGROUP_ACRONYMS = new Map([
+    ['pd', 'PD'],
+    ['hc', 'HC'],
+    ['mci', 'MCI'],
+    ['mmse', 'MMSE'],
+    ['moca', 'MoCA'],
+    ['updrs', 'UPDRS'],
+    ['hamd', 'HAMD'],
+    ['ledd', 'LEDD'],
+    ['upsit', 'UPSIT'],
+]);
+
+function formatSubgroupLabel(subgroup) {
+    if (!subgroup) return '';
+
+    const withoutTestSuffix = subgroup
+        .replace(/^retrospective-/, '')
+        .replace(/-(?:f|t|r)$/i, '');
+
+    return withoutTestSuffix
+        .replace(/cross-sectional/gi, 'cross_sectional')
+        .replace(/group-differences/gi, 'group_differences')
+        .replace(/partial-correlation/gi, 'partial_correlation')
+        .split('-')
+        .map((word) => {
+            if (word === 'cross_sectional') return 'Cross-sectional';
+            if (word === 'group_differences') return 'Group differences';
+            if (word === 'partial_correlation') return 'Partial correlation';
+            return SUBGROUP_ACRONYMS.get(word.toLowerCase())
+                || `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+        })
+        .join(' ');
+}
+
+function populateDropdown(selectId, items, placeholder = null, labelFormatter = (item) => item) {
     const select = getElement(selectId, 'GALLERY');
     if (!select) return;
 
@@ -51,7 +85,7 @@ function populateDropdown(selectId, items, placeholder = null) {
     items.forEach(item => {
         const option = document.createElement('option');
         option.value = item;
-        option.textContent = item;
+        option.textContent = labelFormatter(item);
         select.appendChild(option);
     });
 }
@@ -101,6 +135,7 @@ export async function onPaperChange() {
         return;
     }
 
+    state.selectedDataset = null;
     state.currentPaper = selectedPaper;
     state.currentDatasets = state.galleryData[selectedPaper] || [];
 
@@ -178,7 +213,7 @@ export function onMetricChange() {
     const filtered = state.currentDatasets.filter(d => d.disease === disease && d.metric === metric);
     const subgroups = [...new Set(filtered.map(d => d.subgroup))].sort();
 
-    populateDropdown(GALLERY_CONFIG.SELECTORS.SUBGROUP, subgroups);
+    populateDropdown(GALLERY_CONFIG.SELECTORS.SUBGROUP, subgroups, null, formatSubgroupLabel);
     showElements([GALLERY_CONFIG.SELECTORS.SUBGROUP]);
 
     updateStatus(`Metric "${metric}" (${filtered.length} datasets)`);
@@ -326,26 +361,48 @@ function displayPaperInfo(paperData) {
     const titleElement = getElement('paperTitle', 'GALLERY');
     const detailsElement = getElement('paperDetails', 'GALLERY');
     const urlElement = getElement('paperUrl', 'GALLERY');
+    const bibtexElement = getElement('paperBibtex', 'GALLERY');
+    const bibtexTextElement = getElement('paperBibtexText', 'GALLERY');
 
     if (titleElement) {
         titleElement.textContent = paperData.title || '';
     }
 
     if (detailsElement) {
-        const excludeFields = ['url', 'title', 'paper', 'file', 'description', 'statistic_type'];
+        const excludeFields = ['url', 'doi', 'bibtex', 'title', 'paper', 'file', 'description', 'statistic_type'];
         const details = Object.entries(paperData)
             .filter(([key]) => !excludeFields.includes(key))
             .map(([key, value]) => `<p><strong>${key}:</strong> ${value}</p>`)
             .join('');
-        detailsElement.innerHTML = details;
+        const selectedDatasetDetails = state.selectedDataset
+            ? `<p><strong>Dataset:</strong> ${formatSubgroupLabel(state.selectedDataset.subgroup)}</p>
+               ${state.selectedDataset.statistical_test
+                    ? `<p><strong>Statistical test:</strong> ${state.selectedDataset.statistical_test}</p>`
+                    : ''}`
+            : '';
+        detailsElement.innerHTML = `${details}${selectedDatasetDetails}`;
     }
 
     if (urlElement) {
-        if (paperData.url) {
-            urlElement.href = paperData.url;
+        const articleUrl = paperData.url
+            || (paperData.doi
+                ? `https://doi.org/${String(paperData.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//, '')}`
+                : '');
+        if (articleUrl) {
+            urlElement.href = articleUrl;
             urlElement.style.display = 'inline';
         } else {
             urlElement.style.display = 'none';
+        }
+    }
+
+    if (bibtexElement && bibtexTextElement) {
+        if (paperData.bibtex) {
+            bibtexTextElement.textContent = paperData.bibtex;
+            bibtexElement.classList.remove('hidden');
+        } else {
+            bibtexTextElement.textContent = '';
+            bibtexElement.classList.add('hidden');
         }
     }
 
@@ -356,10 +413,12 @@ async function displayBasicPaperInfo(paper) {
     const titleElement = getElement('paperTitle', 'GALLERY');
     const detailsElement = getElement('paperDetails', 'GALLERY');
     const urlElement = getElement('paperUrl', 'GALLERY');
+    const bibtexElement = getElement('paperBibtex', 'GALLERY');
 
     if (titleElement) titleElement.textContent = paper;
     if (detailsElement) detailsElement.innerHTML = '<p><em>No detailed information available</em></p>';
     if (urlElement) urlElement.style.display = 'none';
+    if (bibtexElement) bibtexElement.classList.add('hidden');
 
     showElements([GALLERY_CONFIG.ELEMENTS.PAPER_INFO]);
 }

@@ -1,0 +1,10 @@
+{
+  "title": "Li 2022",
+  "url": "https://www.nature.com/articles/s41531-022-00435-3",
+  "authors": "Li et al.",
+  "year": "2022",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

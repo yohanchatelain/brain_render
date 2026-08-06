@@ -1,0 +1,10 @@
+{
+  "title": "Radziunas 2018",
+  "url": "https://link.springer.com/article/10.1186/s12883-018-1092-6",
+  "authors": "Radziunas et al.",
+  "year": "2018",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

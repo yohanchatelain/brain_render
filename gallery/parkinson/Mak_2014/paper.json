@@ -1,0 +1,10 @@
+{
+  "title": "Mak 2014",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7965324/",
+  "authors": "Mak et al.",
+  "year": "2014",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

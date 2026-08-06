@@ -1,0 +1,10 @@
+{
+  "title": "Pellicano 2015",
+  "url": "https://link.springer.com/article/10.1007/s00415-015-7892-3",
+  "authors": "Pellicano et al.",
+  "year": "2015",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

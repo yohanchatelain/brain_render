@@ -134,6 +134,67 @@ function handleMouseClick() {
     }
 }
 
+export const VISUALIZATION_MODES = Object.freeze({
+    P_VALUE: 'p_value',
+    STATISTIC: 'statistic',
+    P_UNCERTAINTY: 'p_uncertainty',
+    STATISTIC_UNCERTAINTY: 'statistic_uncertainty',
+    FLIP_PROBABILITY: 'flip_probability',
+});
+
+export const VISUALIZATION_MODE_LABELS = Object.freeze({
+    [VISUALIZATION_MODES.P_VALUE]: 'p-value',
+    [VISUALIZATION_MODES.STATISTIC]: 'Statistical test value',
+    [VISUALIZATION_MODES.P_UNCERTAINTY]: 'p-value uncertainty (SD)',
+    [VISUALIZATION_MODES.STATISTIC_UNCERTAINTY]: 'Statistical test value uncertainty (SD)',
+    [VISUALIZATION_MODES.FLIP_PROBABILITY]: 'Probability of significance flip',
+});
+
+function optionalVisualizationNumber(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+}
+
+export function getVisualizationValue(data, mode = state.visualizationMode, structure = null) {
+    if (!data) return null;
+
+    switch (mode) {
+        case VISUALIZATION_MODES.P_VALUE:
+            return optionalVisualizationNumber(data.p_value);
+        case VISUALIZATION_MODES.STATISTIC:
+            return data.statistic_type === STATISTIC_TYPES.FLIP_PROBABILITY
+                ? optionalVisualizationNumber(data.source_statistic_value)
+                : optionalVisualizationNumber(data.cohen_d);
+        case VISUALIZATION_MODES.P_UNCERTAINTY:
+            return optionalVisualizationNumber(data.std_p);
+        case VISUALIZATION_MODES.STATISTIC_UNCERTAINTY:
+            return optionalVisualizationNumber(data.statistic_std);
+        case VISUALIZATION_MODES.FLIP_PROBABILITY:
+            return optionalVisualizationNumber(data.precomputed_flip_probability)
+                ?? optionalVisualizationNumber(
+                    structure ? computeFlipResultForStructure(structure)?.probability : null
+                );
+        default:
+            return optionalVisualizationNumber(data.cohen_d);
+    }
+}
+
+export function setVisualizationMode(mode, updateRange = true) {
+    if (!Object.values(VISUALIZATION_MODES).includes(mode)) return;
+
+    state.visualizationMode = mode;
+    const select = document.getElementById('valueModeSelect');
+    if (select) select.value = mode;
+
+    const label = document.getElementById('colorbarValueLabel');
+    if (label) label.textContent = VISUALIZATION_MODE_LABELS[mode];
+
+    if (updateRange) autoRange();
+    updateBrainVisualization();
+    updateColorbar();
+}
+
 /**
  * Computes the significance-flip result (false-positive/negative risk) for
  * a structure, when a raw p-value and NPVR reference value are available.
@@ -142,9 +203,22 @@ function handleMouseClick() {
  * directly (see js/formulas.js).
  */
 function computeFlipResultForStructure(structure) {
-    const navrInfo = state.navrData[structure];
     const original = state.originalData[structure];
-    if (!navrInfo || !original || original.p_value == null) return null;
+    if (!original) return null;
+
+    if (original.precomputed_flip_probability != null) {
+        const alpha = original.alpha ?? 0.05;
+        const significant = original.originally_significant
+            ?? (original.p_value != null ? original.p_value <= alpha : null);
+        return {
+            type: significant === true ? 'false_positive' : 'false_negative',
+            probability: original.precomputed_flip_probability,
+            precomputed: true,
+        };
+    }
+
+    const navrInfo = state.navrData[structure];
+    if (!navrInfo || original.p_value == null) return null;
 
     const statType = original.statistic_type;
     const df = original.df || ((original.n_patients && original.n_controls)
@@ -175,19 +249,34 @@ function computeFlipResultForStructure(structure) {
 
 function showStructureInfo(userData) {
     const structureInfo = document.getElementById('structure-info');
-    const currentCohenD = userData.cohen_d;
-    const isCurrentValid = !Number.isNaN(currentCohenD) && currentCohenD !== null;
+    const currentValue = userData.visualization_value;
+    const isCurrentValid = currentValue !== null
+        && currentValue !== undefined
+        && !Number.isNaN(currentValue);
 
-    const originalValue = state.originalData[userData.structure]?.cohen_d;
-    const wasThresholded = !isCurrentValid && !Number.isNaN(originalValue) && originalValue !== null;
+    const originalValue = getVisualizationValue(
+        state.originalData[userData.structure],
+        state.visualizationMode,
+        userData.structure,
+    );
+    const hasOriginalValue = originalValue !== undefined
+        && originalValue !== null
+        && !Number.isNaN(originalValue);
+    const wasThresholded = state.visualizationMode === VISUALIZATION_MODES.STATISTIC
+        && !isCurrentValid
+        && hasOriginalValue;
 
     const structureData = state.currentData[userData.structure] || state.originalData[userData.structure];
-    const statType = structureData?.statistic_type || STATISTIC_TYPES.COHEN_D;
-    const typeLabel = STATISTIC_LABELS[statType] || "Cohen's d";
+    const statType = structureData?.statistic_type
+        || state.currentStatisticType
+        || STATISTIC_TYPES.COHEN_D;
+    const typeLabel = VISUALIZATION_MODE_LABELS[state.visualizationMode]
+        || STATISTIC_LABELS[statType]
+        || "Cohen's d";
 
     let cohenDDisplay;
     if (isCurrentValid) {
-        cohenDDisplay = currentCohenD.toFixed(3);
+        cohenDDisplay = currentValue.toPrecision(4);
     } else if (wasThresholded) {
         cohenDDisplay = `<span class="structure-info-thresholded-value">${originalValue.toFixed(3)}</span>`;
     } else {
@@ -203,9 +292,12 @@ function showStructureInfo(userData) {
         });
     }
     const thresholdDisplay = thresholdValue != null
+        && state.visualizationMode === VISUALIZATION_MODES.STATISTIC
         ? `<p class="structure-info-row"><strong>Noise-floor threshold:</strong> ${thresholdValue.toFixed(4)}</p>`
         : '';
-    const partialRCaveat = (statType === STATISTIC_TYPES.PARTIAL_R && thresholdValue != null)
+    const partialRCaveat = (statType === STATISTIC_TYPES.PARTIAL_R
+        && thresholdValue != null
+        && state.visualizationMode === VISUALIZATION_MODES.STATISTIC)
         ? `<p class="structure-info-caveat">Lower-bound estimate - actual numerical noise may be higher.</p>`
         : '';
 
@@ -229,16 +321,29 @@ function showStructureInfo(userData) {
         flipDisplay = `<p class="structure-info-flip flip-muted">Significance-flip risk not computable for this structure.</p>`;
     }
 
+    const retrospectiveDisplay = statType === STATISTIC_TYPES.FLIP_PROBABILITY
+        ? `${structureData?.p_value != null
+            ? `<p class="structure-info-row"><strong>Reported p-value:</strong> ${structureData.p_value}</p>`
+            : ''}
+           ${structureData?.std_p != null
+            ? `<p class="structure-info-row"><strong>Numerical p-value SD:</strong> ${structureData.std_p.toPrecision(3)}</p>`
+            : ''}
+           ${structureData?.source_test
+            ? `<p class="structure-info-row"><strong>Source test:</strong> ${structureData.source_test}</p>`
+            : ''}`
+        : '';
+
     structureInfo.innerHTML = `
         <div class="structure-info-card">
             <h4 class="structure-info-title">${userData.structure}</h4>
             <p class="structure-info-row"><strong>Type:</strong> ${userData.type}</p>
             <p class="structure-info-row"><strong>Hemisphere:</strong> ${userData.hemisphere}</p>
             <p class="structure-info-row"><strong>${typeLabel}:</strong> ${cohenDDisplay}</p>
-            ${isCurrentValid && statType === STATISTIC_TYPES.COHEN_D ? `<p class="structure-info-row"><strong>Effect size:</strong> ${getEffectSizeLabel(Math.abs(currentCohenD))}</p>` : ''}
+            ${isCurrentValid && statType === STATISTIC_TYPES.COHEN_D && state.visualizationMode === VISUALIZATION_MODES.STATISTIC ? `<p class="structure-info-row"><strong>Effect size:</strong> ${getEffectSizeLabel(Math.abs(currentValue))}</p>` : ''}
             ${thresholdDisplay}
             ${partialRCaveat}
             ${populationDisplay}
+            ${retrospectiveDisplay}
             ${flipDisplay}
         </div>
     `;
@@ -251,12 +356,13 @@ function getEffectSizeLabel(absCohenD) {
     return 'Large';
 }
 
-// Diverging blue/red pair (dataviz skill, references/palette.md) with a
-// neutral gray midpoint - not pure white, which read as blown-out against
-// the light theme's near-white scene background.
-const DIVERGING_NEGATIVE = { r: 0x39 / 255, g: 0x87 / 255, b: 0xe5 / 255 }; // #3987e5
-const DIVERGING_NEUTRAL = { r: 0.5, g: 0.5, b: 0.5 };
-const DIVERGING_POSITIVE = { r: 0xe6 / 255, g: 0x67 / 255, b: 0x67 / 255 }; // #e66767
+const DEFAULT_COLOR_MAP = 'blue-gray-red';
+export const COLOR_MAPS = Object.freeze({
+    [DEFAULT_COLOR_MAP]: Object.freeze({ low: '#3987e5', mid: '#808080', high: '#e66767' }),
+    'blue-white-red': Object.freeze({ low: '#2166ac', mid: '#f7f7f7', high: '#b2182b' }),
+    viridis: Object.freeze({ low: '#440154', mid: '#21918c', high: '#fde725' }),
+    cividis: Object.freeze({ low: '#00204c', mid: '#7c7b78', high: '#fee838' }),
+});
 
 function lerpColor(a, b, t) {
     return {
@@ -273,11 +379,15 @@ export function getColorFromCohenD(cohenD) {
 
     const { min, max } = state.colorMapping;
     const normalizedValue = Math.max(0, Math.min(1, (cohenD - min) / (max - min)));
+    const colors = state.colorMapColors || COLOR_MAPS[DEFAULT_COLOR_MAP];
+    const low = hexToRgb(colors.low);
+    const mid = hexToRgb(colors.mid);
+    const high = hexToRgb(colors.high);
 
     if (normalizedValue < 0.5) {
-        return lerpColor(DIVERGING_NEGATIVE, DIVERGING_NEUTRAL, normalizedValue * 2);
+        return lerpColor(low, mid, normalizedValue * 2);
     }
-    return lerpColor(DIVERGING_NEUTRAL, DIVERGING_POSITIVE, (normalizedValue - 0.5) * 2);
+    return lerpColor(mid, high, (normalizedValue - 0.5) * 2);
 }
 
 export function toggleShowThresholded() {
@@ -310,6 +420,47 @@ export function updateBackgroundColor() {
     }
 }
 
+function syncColorMapControls() {
+    const select = document.getElementById('colorMapSelect');
+    if (select) select.value = state.colorMapName;
+
+    ['low', 'mid', 'high'].forEach((stop) => {
+        const picker = document.getElementById(`${stop}ColorPicker`);
+        if (picker) picker.value = state.colorMapColors[stop];
+    });
+}
+
+export function updateColorMap() {
+    const select = document.getElementById('colorMapSelect');
+    const selectedName = select?.value || DEFAULT_COLOR_MAP;
+    const colors = COLOR_MAPS[selectedName];
+
+    if (colors) {
+        state.colorMapName = selectedName;
+        state.colorMapColors = { ...colors };
+        syncColorMapControls();
+    } else if (selectedName === 'custom') {
+        state.colorMapName = 'custom';
+    }
+
+    updateBrainVisualization();
+    updateColorbar();
+}
+
+export function updateCustomColorMap() {
+    const colors = {};
+    ['low', 'mid', 'high'].forEach((stop) => {
+        colors[stop] = document.getElementById(`${stop}ColorPicker`)?.value
+            || state.colorMapColors[stop];
+    });
+
+    state.colorMapName = 'custom';
+    state.colorMapColors = colors;
+    syncColorMapControls();
+    updateBrainVisualization();
+    updateColorbar();
+}
+
 export function resetSceneColors() {
     document.getElementById('thresholdedColorPicker').value = '#333333';
     state.thresholdedColor = { r: 0.2, g: 0.2, b: 0.2 };
@@ -323,7 +474,12 @@ export function resetSceneColors() {
         state.scene.background = new THREE.Color(state.sceneBackgroundColor);
     }
 
+    state.colorMapName = DEFAULT_COLOR_MAP;
+    state.colorMapColors = { ...COLOR_MAPS[DEFAULT_COLOR_MAP] };
+    syncColorMapControls();
+
     updateBrainVisualization();
+    updateColorbar();
 }
 
 function updateSceneTheme(theme) {
@@ -376,26 +532,41 @@ export function updateBrainVisualization() {
         if (!userData || !userData.structure) return;
 
         const structureData = state.currentData[userData.structure];
-        if (!structureData) return;
-
-        const cohenD = structureData.cohen_d;
+        const hasData = Boolean(structureData);
+        const visualizationValue = getVisualizationValue(
+            structureData,
+            state.visualizationMode,
+            userData.structure,
+        );
+        const originalValue = getVisualizationValue(
+            state.originalData[userData.structure],
+            state.visualizationMode,
+            userData.structure,
+        );
         let colorRGB;
 
-        const isThresholded = Number.isNaN(cohenD) || cohenD === null;
+        const hasVisualizationValue = visualizationValue !== null;
+        const isThresholded = state.visualizationMode === VISUALIZATION_MODES.STATISTIC
+            && hasData
+            && !hasVisualizationValue
+            && originalValue !== null;
+        const isMissing = !hasData || (!hasVisualizationValue && !isThresholded);
 
-        if (isThresholded && state.showThresholdedRegions) {
+        if (isMissing) {
+            colorRGB = { r: 0.5, g: 0.5, b: 0.5 };
+        } else if (isThresholded && state.showThresholdedRegions) {
             colorRGB = state.thresholdedColor;
         } else if (isThresholded && !state.showThresholdedRegions) {
             colorRGB = { r: 0.5, g: 0.5, b: 0.5 };
         } else {
-            colorRGB = getColorFromCohenD(cohenD);
+            colorRGB = getColorFromCohenD(visualizationValue);
         }
 
         if (mesh.material) {
             mesh.material.color.setRGB(colorRGB.r, colorRGB.g, colorRGB.b);
 
-            if (isThresholded && !state.showThresholdedRegions) {
-                mesh.material.opacity = 0.3;
+            if (isMissing || (isThresholded && !state.showThresholdedRegions)) {
+                mesh.material.opacity = isMissing ? 0.2 : 0.3;
                 mesh.material.transparent = true;
             } else {
                 mesh.material.opacity = 0.9;
@@ -403,7 +574,9 @@ export function updateBrainVisualization() {
             }
         }
 
-        mesh.userData.cohen_d = cohenD;
+        mesh.userData.cohen_d = structureData?.cohen_d ?? NaN;
+        mesh.userData.visualization_value = visualizationValue;
+        mesh.userData.hasData = hasData && hasVisualizationValue;
     });
 }
 
@@ -449,7 +622,7 @@ export function debugMeshes() {
 
     state.brainMeshes.forEach((mesh, index) => {
         const userData = mesh.userData;
-        console.log(`${index + 1}. ${userData.structure}: value = ${userData.cohen_d}, Type = ${userData.type}`);
+        console.log(`${index + 1}. ${userData.structure}: value = ${userData.visualization_value}, Type = ${userData.type}`);
     });
 }
 
@@ -465,8 +638,13 @@ export function updateColorMapping() {
     state.colorMapping.min = minVal;
     state.colorMapping.max = maxVal;
 
-    document.getElementById('minLabel').textContent = minVal.toFixed(1);
-    document.getElementById('maxLabel').textContent = maxVal.toFixed(1);
+    const digits = state.visualizationMode === VISUALIZATION_MODES.P_VALUE
+        || state.visualizationMode === VISUALIZATION_MODES.P_UNCERTAINTY
+        || state.visualizationMode === VISUALIZATION_MODES.STATISTIC_UNCERTAINTY
+        ? 4
+        : 2;
+    document.getElementById('minLabel').textContent = minVal.toFixed(digits);
+    document.getElementById('maxLabel').textContent = maxVal.toFixed(digits);
 
     updateBrainVisualization();
     updateColorbar();
@@ -475,23 +653,33 @@ export function updateColorMapping() {
 export function autoRange() {
     if (Object.keys(state.currentData).length === 0) return;
 
-    const values = Object.values(state.currentData)
-        .map(d => d.cohen_d)
-        .filter(d => !Number.isNaN(d) && d !== null);
+    const values = Object.entries(state.currentData)
+        .map(([structure, data]) => getVisualizationValue(data, state.visualizationMode, structure))
+        .filter(d => d !== null);
 
-    if (values.length === 0) return;
+    if (state.visualizationMode === VISUALIZATION_MODES.FLIP_PROBABILITY) {
+        state.colorMapping.min = 0;
+        state.colorMapping.max = 1;
+    } else {
+        if (values.length === 0) return;
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = max - min;
+        const padding = span > 0 ? span * 0.1 : Math.max(Math.abs(max) * 0.1, 0.001);
+        const nonNegativeMode = state.visualizationMode !== VISUALIZATION_MODES.STATISTIC;
+        state.colorMapping.min = nonNegativeMode ? Math.max(0, min - padding) : min - padding;
+        state.colorMapping.max = max + padding;
+    }
 
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const padding = (max - min) * 0.1;
-
-    state.colorMapping.min = min - padding;
-    state.colorMapping.max = max + padding;
-
-    document.getElementById('minRange').value = state.colorMapping.min.toFixed(1);
-    document.getElementById('maxRange').value = state.colorMapping.max.toFixed(1);
-    document.getElementById('minLabel').textContent = state.colorMapping.min.toFixed(1);
-    document.getElementById('maxLabel').textContent = state.colorMapping.max.toFixed(1);
+    const digits = state.visualizationMode === VISUALIZATION_MODES.P_VALUE
+        || state.visualizationMode === VISUALIZATION_MODES.P_UNCERTAINTY
+        || state.visualizationMode === VISUALIZATION_MODES.STATISTIC_UNCERTAINTY
+        ? 4
+        : 2;
+    document.getElementById('minRange').value = state.colorMapping.min.toFixed(digits);
+    document.getElementById('maxRange').value = state.colorMapping.max.toFixed(digits);
+    document.getElementById('minLabel').textContent = state.colorMapping.min.toFixed(digits);
+    document.getElementById('maxLabel').textContent = state.colorMapping.max.toFixed(digits);
 
     updateBrainVisualization();
     updateColorbar();
@@ -499,8 +687,11 @@ export function autoRange() {
 
 export function updateColorbar() {
     const colorbar = document.getElementById('colorbar');
-    const gradient = 'linear-gradient(to right, #3987e5 0%, #808080 50%, #e66767 100%)';
+    if (!colorbar) return;
+    const { low, mid, high } = state.colorMapColors || COLOR_MAPS[DEFAULT_COLOR_MAP];
+    const gradient = `linear-gradient(to right, ${low} 0%, ${mid} 50%, ${high} 100%)`;
     colorbar.style.background = gradient;
+    colorbar.setAttribute('aria-label', `Color scale from ${low} through ${mid} to ${high}`);
 }
 
 export function handleResize() {

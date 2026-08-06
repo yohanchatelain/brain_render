@@ -16,7 +16,19 @@ test('page loads, gallery dataset loads, thresholding produces the expected coun
     });
 
     await page.goto('/index.html');
+    await expect(page).toHaveTitle('Numerical variability Visualiser');
+    await expect(page.locator('.app-title')).toHaveText('Numerical variability Visualiser');
     await expect(page.locator('#sidebar')).toBeVisible();
+    await expect(page.locator('#gallerySection')).not.toHaveClass(/collapsed/);
+    for (const sectionId of [
+        'dataUploadSection',
+        'colorMappingSection',
+        'sceneColorsSection',
+        'cameraControlsSection',
+        'displayOptionsSection',
+    ]) {
+        await expect(page.locator(`#${sectionId}`)).toHaveClass(/collapsed/);
+    }
 
     // Dismiss the welcome overlay (click-anywhere-to-dismiss)
     await page.locator('#canvas-container').click();
@@ -48,6 +60,7 @@ test('page loads, gallery dataset loads, thresholding produces the expected coun
 test('missing population_size warns instead of silently mis-thresholding', async ({ page }) => {
     await page.goto('/index.html');
     await page.locator('#canvas-container').click();
+    await page.locator('#dataUploadSection h3').click();
 
     await page.selectOption('#metricSelectUpload', 'thickness');
     await expect(page.locator('#csvFile')).toBeEnabled();

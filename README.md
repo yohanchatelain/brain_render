@@ -1,4 +1,4 @@
-# Brain Cohen's d Visualizer
+# Numerical variability Visualiser
 
 A sophisticated web-based 3D brain visualization tool for displaying effect sizes (Cohen's d, t, ANCOVA F, or partial correlation) across cortical and subcortical brain structures. Features gallery browsing, NPVR-based statistical thresholding, a significance-flip risk estimate, data export, and advanced visualization controls.
 
@@ -26,7 +26,7 @@ Visit the live demo at: `https://yohanchatelain.github.io/brain_render`
 - **Data Export**: Export processed data in CSV or JSON formats with metadata
 
 ### 🎨 Advanced Visualization
-- **Color Mapping**: Blue-white-red scheme with adjustable ranges
+- **Color Mapping**: Selectable/custom palettes, adjustable ranges, and five display modes
 - **Thresholded Region Visualization**: Toggle visibility and customize colors
 - **Real-time Statistics**: Live calculation of valid, thresholded, and total structures
 - **Interactive Info Panels**: Click structures for detailed information
@@ -60,12 +60,24 @@ The app auto-detects which statistic a CSV represents from its columns (a galler
 
 | Statistic | Recognized columns |
 |---|---|
+| Retrospective significance-flip probability | `flip_probability` |
 | Cohen's d | `Cohen_d`, `d_icv`, `Cohen_d_thresholded`, `d_icv_thresholded` |
 | Two-sample t | `t`, `t_value`, `t_stat` |
 | ANCOVA F | `F`, `F_value`, `F_stat` |
 | Partial correlation | `partial_r`, `r_partial`, `pcorr` |
 
 Optional columns used when present: `n_patients`, `n_controls` (breakdown of `population_size`), `df`/`df2` (degrees of freedom, needed for t/F significance-flip calculations), and a raw p-value column (`pobs` or `p` — **never** an FDR/multiple-comparison-corrected column such as `fdr_p`, which the significance-flip model does not apply to).
+
+The gallery also includes the 13-study retrospective analysis from
+`livingpark-numerical-variability`. These datasets visualize the already-derived
+probability that each published result's significance decision flips because of
+numerical variability. They retain the reported p-value and test-statistic
+value, both numerical standard deviations when available, alpha, sample size,
+source test, and analysis grouping. The display can switch among p-value,
+test-statistic value, either uncertainty, and significance-flip probability. No
+second NPVR threshold is applied to these derived probabilities. The conversion
+is reproducible with `python3 gallery/import_retrospective_analysis.py`; mapping
+coverage and exclusions are recorded in `gallery/retrospective_manifest.json`.
 
 ### Structure Naming Conventions
 

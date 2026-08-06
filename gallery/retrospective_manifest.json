@@ -1,0 +1,638 @@
+{
+  "source": "livingpark-numerical-variability/freesurfer-fuzzy/notebooks/papers_data/parkinson",
+  "definition": "flip_probability = 1-P(significant) for originally significant results, otherwise P(significant)",
+  "studies": [
+    {
+      "study": "Chagas_2017",
+      "source_rows": 13,
+      "mapped_source_rows": 11,
+      "emitted_atlas_values": 12,
+      "skipped_rows": 2,
+      "datasets": 3,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-f_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-f_thresholded.csv",
+        "parkinson_volume_retrospective-cross-sectional-f_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 5,
+          "reason": "region not in Desikan atlas",
+          "region": "BrainSegVol"
+        },
+        {
+          "line": 6,
+          "reason": "region not in Desikan atlas",
+          "region": "EstimatedTotalIntraCranialVol"
+        }
+      ]
+    },
+    {
+      "study": "Garcia-Diaz_2014",
+      "source_rows": 14,
+      "mapped_source_rows": 4,
+      "emitted_atlas_values": 8,
+      "skipped_rows": 10,
+      "datasets": 4,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-group-differences-controls-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-group-differences-pd-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-3ms-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-mmse-f_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 2,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 3,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 6,
+          "reason": "region not in Desikan atlas",
+          "region": "SubCortGrayVol"
+        },
+        {
+          "line": 7,
+          "reason": "region not in Desikan atlas",
+          "region": "SubCortGrayVol"
+        },
+        {
+          "line": 8,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 9,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 10,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 11,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 14,
+          "reason": "region not in Desikan atlas",
+          "region": "SubCortGrayVol"
+        },
+        {
+          "line": 15,
+          "reason": "region not in Desikan atlas",
+          "region": "SubCortGrayVol"
+        }
+      ]
+    },
+    {
+      "study": "Gerrits_2016",
+      "source_rows": 5,
+      "mapped_source_rows": 4,
+      "emitted_atlas_values": 4,
+      "skipped_rows": 1,
+      "datasets": 2,
+      "files": [
+        "parkinson_area_retrospective-cross-sectional-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-t_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 2,
+          "reason": "region not in Desikan atlas",
+          "region": "3rd-Ventricle"
+        }
+      ]
+    },
+    {
+      "study": "Hanganu_2014",
+      "source_rows": 36,
+      "mapped_source_rows": 36,
+      "emitted_atlas_values": 36,
+      "skipped_rows": 0,
+      "datasets": 3,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-longitudinal-all-pd-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-pd-mci-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-pd-non-mci-r_thresholded.csv"
+      ],
+      "skipped": []
+    },
+    {
+      "study": "Lewis_2015",
+      "source_rows": 100,
+      "mapped_source_rows": 60,
+      "emitted_atlas_values": 120,
+      "skipped_rows": 40,
+      "datasets": 20,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pde-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pdl-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pdm-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-disease-duration-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-hamd-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-ledd-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-moca-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-pde-vs-pdl-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-pde-vs-pdm-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-pdm-vs-pdl-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-updrs-iii-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-upsit-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pde-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pdl-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pdm-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-pde-vs-pdl-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-pde-vs-pdm-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-pdm-vs-pdl-t_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 9,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 10,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 11,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 12,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 13,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 14,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 15,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 30,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 31,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 32,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 33,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 34,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 35,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 36,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 37,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 38,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 42,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 43,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 47,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 48,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 52,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 53,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 57,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 58,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 62,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 63,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 74,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 75,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 76,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 77,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 78,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 79,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 80,
+          "reason": "region not in Desikan atlas",
+          "region": "CortexVol"
+        },
+        {
+          "line": 95,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 96,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 97,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 98,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 99,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 100,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 101,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        }
+      ]
+    },
+    {
+      "study": "Li_2022",
+      "source_rows": 14,
+      "mapped_source_rows": 14,
+      "emitted_atlas_values": 14,
+      "skipped_rows": 0,
+      "datasets": 1,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-f_thresholded.csv"
+      ],
+      "skipped": []
+    },
+    {
+      "study": "Mak_2014",
+      "source_rows": 12,
+      "mapped_source_rows": 7,
+      "emitted_atlas_values": 14,
+      "skipped_rows": 5,
+      "datasets": 1,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-f_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 9,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 10,
+          "reason": "region not in Desikan atlas",
+          "region": "CerebralWhiteMatterVol"
+        },
+        {
+          "line": 11,
+          "reason": "region not in Desikan atlas",
+          "region": "lh-MeanThickness"
+        },
+        {
+          "line": 12,
+          "reason": "region not in Desikan atlas",
+          "region": "rh-MeanThickness"
+        },
+        {
+          "line": 13,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        }
+      ]
+    },
+    {
+      "study": "Pellicano_2015",
+      "source_rows": 28,
+      "mapped_source_rows": 28,
+      "emitted_atlas_values": 56,
+      "skipped_rows": 0,
+      "datasets": 4,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-pd-non-icd-vs-pd-icd-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-pd-vs-hc-f_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-pd-non-icd-vs-pd-icd-f_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-pd-vs-hc-f_thresholded.csv"
+      ],
+      "skipped": []
+    },
+    {
+      "study": "Radziunas_2018",
+      "source_rows": 52,
+      "mapped_source_rows": 50,
+      "emitted_atlas_values": 50,
+      "skipped_rows": 2,
+      "datasets": 8,
+      "files": [
+        "parkinson_area_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+        "parkinson_area_retrospective-cross-sectional-univariate-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-univariate-f_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-univariate-f_thresholded.csv",
+        "parkinson_volume_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+        "parkinson_volume_retrospective-cross-sectional-univariate-f_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 47,
+          "reason": "region not in Desikan atlas",
+          "region": "Brain-Stem"
+        },
+        {
+          "line": 53,
+          "reason": "region not in Desikan atlas",
+          "region": "Brain-Stem"
+        }
+      ]
+    },
+    {
+      "study": "Sokolowski_2024_1",
+      "source_rows": 168,
+      "mapped_source_rows": 168,
+      "emitted_atlas_values": 168,
+      "skipped_rows": 0,
+      "datasets": 12,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-ancova-freesurfer5-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-ancova-freesurfer6-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-ancova-freesurfer7-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-fs5-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-fs6-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-fs7-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-ancova-freesurfer5-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-ancova-freesurfer6-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-ancova-freesurfer7-f_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-partial-correlation-fs5-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-partial-correlation-fs6-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-partial-correlation-fs7-r_thresholded.csv"
+      ],
+      "skipped": []
+    },
+    {
+      "study": "Sokolowski_2024_2",
+      "source_rows": 87,
+      "mapped_source_rows": 81,
+      "emitted_atlas_values": 120,
+      "skipped_rows": 6,
+      "datasets": 9,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-4-pd-mci-vs-hc-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-4-pd-mci-vs-pd-non-mci-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-4-pd-non-mci-vs-hc-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-mci-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-all-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-non-mci-r_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-7-pd-mci-vs-hc-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-7-pd-mci-vs-pd-non-mci-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-7-pd-non-mci-vs-hc-t_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 11,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 12,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 13,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 77,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 78,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 79,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        }
+      ]
+    },
+    {
+      "study": "Wilson_2018",
+      "source_rows": 156,
+      "mapped_source_rows": 144,
+      "emitted_atlas_values": 288,
+      "skipped_rows": 12,
+      "datasets": 12,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-hc-vs-mildpd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-hc-vs-modpd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-hc-vs-sevpd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-mildpd-vs-modpd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-mildpd-vs-sevpd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-cross-sectional-modpd-vs-sevpd-t_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-hc-vs-mildpd-t_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-hc-vs-modpd-t_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-hc-vs-sevpd-t_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-mildpd-vs-modpd-t_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-mildpd-vs-sevpd-t_thresholded.csv",
+        "parkinson_thickness_retrospective-cross-sectional-modpd-vs-sevpd-t_thresholded.csv"
+      ],
+      "skipped": [
+        {
+          "line": 21,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 41,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 61,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 81,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 101,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 121,
+          "reason": "region not in Desikan atlas",
+          "region": "MeanThickness"
+        },
+        {
+          "line": 127,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 133,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 139,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 145,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 151,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        },
+        {
+          "line": 157,
+          "reason": "region not in Desikan atlas",
+          "region": "TotalGrayVol"
+        }
+      ]
+    },
+    {
+      "study": "Yang_2024",
+      "source_rows": 32,
+      "mapped_source_rows": 32,
+      "emitted_atlas_values": 32,
+      "skipped_rows": 0,
+      "datasets": 4,
+      "files": [
+        "parkinson_subcortical_volume_retrospective-cross-sectional-table-4-pd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-3-hc-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-3-pd-t_thresholded.csv",
+        "parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-vs-hc-t_thresholded.csv"
+      ],
+      "skipped": []
+    }
+  ],
+  "totals": {
+    "studies": 13,
+    "source_rows": 717,
+    "mapped_source_rows": 639,
+    "emitted_atlas_values": 922,
+    "skipped_rows": 78,
+    "datasets": 83
+  }
+}
