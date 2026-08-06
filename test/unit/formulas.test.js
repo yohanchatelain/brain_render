@@ -22,6 +22,7 @@ import {
     getHemisphere,
     getStructureType,
     aggregateStatistics,
+    countSignificantRegions,
 } from '../../js/formulas.js';
 
 // =============================================================================
@@ -85,6 +86,7 @@ test('partialCorrThreshold: navr*sqrt((1-r^2)/(n-1))', () => {
 });
 
 test('computeThreshold: dispatches to the correct formula per statistic type', () => {
+    assert.equal(computeThreshold(STATISTIC_TYPES.FLIP_PROBABILITY, 0.2, {}), null);
     assert.equal(computeThreshold(STATISTIC_TYPES.COHEN_D, 0.2, { n: 100 }), cohenDThreshold(0.2, 100));
     assert.equal(computeThreshold(STATISTIC_TYPES.T, 0.2, {}), tThreshold(0.2));
     assert.equal(computeThreshold(STATISTIC_TYPES.F, 0.2, {}), ancovaFThreshold(0.2));
@@ -101,6 +103,10 @@ test('computeThreshold: dispatches to the correct formula per statistic type', (
 // =============================================================================
 
 test('detectStatisticType: recognizes each column family', () => {
+    assert.equal(
+        detectStatisticType(['Structure', 'flip_probability', 'p']),
+        STATISTIC_TYPES.FLIP_PROBABILITY
+    );
     assert.equal(detectStatisticType(['Structure', 'Cohen_d', 'n_patients']), STATISTIC_TYPES.COHEN_D);
     assert.equal(detectStatisticType(['Structure', 'd_icv']), STATISTIC_TYPES.COHEN_D);
     assert.equal(detectStatisticType(['Structure', 't_value', 'df']), STATISTIC_TYPES.T);
@@ -113,12 +119,23 @@ test('detectStatisticType: t/F/partial_r take priority over Cohen_d when both pr
     assert.equal(detectStatisticType(['Structure', 't', 'Cohen_d']), STATISTIC_TYPES.T);
 });
 
+test('detectStatisticType: retrospective flip probability takes highest priority', () => {
+    assert.equal(
+        detectStatisticType(['Structure', 'flip_probability', 'F']),
+        STATISTIC_TYPES.FLIP_PROBABILITY
+    );
+});
+
 test('extractStatisticValue: reads first matching, valid column', () => {
     assert.equal(extractStatisticValue({ Cohen_d: 0.5, d_icv: 0.9 }, STATISTIC_TYPES.COHEN_D), 0.5);
     assert.equal(extractStatisticValue({ d_icv: 0.9 }, STATISTIC_TYPES.COHEN_D), 0.9);
     assert.equal(extractStatisticValue({ Cohen_d: '' }, STATISTIC_TYPES.COHEN_D), null);
     assert.equal(extractStatisticValue({ foo: 1 }, STATISTIC_TYPES.COHEN_D), null);
     assert.equal(extractStatisticValue({ t: 2.5 }, STATISTIC_TYPES.T), 2.5);
+    assert.equal(
+        extractStatisticValue({ flip_probability: 0.42 }, STATISTIC_TYPES.FLIP_PROBABILITY),
+        0.42
+    );
 });
 
 // =============================================================================
@@ -287,4 +304,14 @@ test('aggregateStatistics: valid/NaN/mean counting', () => {
 
 test('aggregateStatistics: empty input', () => {
     assert.deepEqual(aggregateStatistics([]), { validCount: 0, nanCount: 0, totalCount: 0, mean: 0 });
+});
+
+test('countSignificantRegions: prefers source flags and falls back to p <= alpha', () => {
+    assert.equal(countSignificantRegions([
+        { originally_significant: true, p_value: 0.8 },
+        { originally_significant: false, p_value: 0.001 },
+        { p_value: 0.04, alpha: 0.05 },
+        { p_value: 0.06, alpha: 0.05 },
+        { p_value: null },
+    ]), 2);
 });

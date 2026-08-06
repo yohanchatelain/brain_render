@@ -1,0 +1,2 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+rh_parstriangularis,0.0,0.001,10.57,0.05,1.6870262780044048e-19,0.1690325985784775,1.0,True,138,T,cross-sectional,

@@ -68,7 +68,7 @@ Gallery Description File Format (optional - {disease}_{metric}_{subgroup}.json):
   "value": "Cohen-d",
   "statistic_type": "cohen_d"
 }
-"statistic_type" is optional (cohen_d | t | F | partial_r) - when present it overrides
+"statistic_type" is optional (flip_probability | cohen_d | t | F | partial_r) - when present it overrides
 column-sniffing for that dataset. Every current gallery dataset is Cohen's-d based and
 is correctly auto-detected without this field.
 
@@ -94,6 +94,7 @@ IMPORTANT: Use OBJ format for best compatibility. PLY files may cause WebGL erro
 
 The CSV file should have columns: "Structure", an effect-size/statistic column, and
 "population_size". Supported statistic columns (auto-detected):
+  Retrospective flip risk: flip_probability
   Cohen's d:            Cohen_d, d_icv, Cohen_d_thresholded, d_icv_thresholded
   Two-sample t:         t, t_value, t_stat
   ANCOVA F:             F, F_value, F_stat

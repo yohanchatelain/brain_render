@@ -1,0 +1,10 @@
+{
+  "title": "Gerrits 2016",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/26919667/",
+  "authors": "Gerrits et al.",
+  "year": "2016",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

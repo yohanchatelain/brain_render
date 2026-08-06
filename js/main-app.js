@@ -15,6 +15,9 @@ import {
     toggleInfo,
     debugMeshes,
     updateColorMapping,
+    updateColorMap,
+    updateCustomColorMap,
+    setVisualizationMode,
     autoRange,
     updateColorbar,
     updateBrainVisualization,
@@ -103,12 +106,14 @@ function setupCollapsibleSections() {
         const indicator = document.createElement('span');
         indicator.classList.add('toggle-indicator');
         indicator.setAttribute('aria-hidden', 'true');
-        indicator.textContent = '▼';
+        const initiallyExpanded = section.id === 'gallerySection';
+        section.classList.toggle('collapsed', !initiallyExpanded);
+        indicator.textContent = initiallyExpanded ? '▼' : '▲';
         header.appendChild(indicator);
 
         header.setAttribute('tabindex', '0');
         header.setAttribute('role', 'button');
-        header.setAttribute('aria-expanded', 'true');
+        header.setAttribute('aria-expanded', String(initiallyExpanded));
 
         const toggle = () => {
             section.classList.toggle('collapsed');
@@ -132,7 +137,7 @@ function showInitialMessage() {
     loading.style.display = 'block';
     loading.innerHTML = `
         <div class="loading-welcome">
-            <h3>Brain Visualizer Ready</h3>
+            <h3>Numerical variability Visualiser</h3>
             <p><strong>Browse the gallery for sample datasets</strong></p>
             <p>or</p>
             <p><strong>Upload a CSV file with "Structure", an effect-size/statistic column, and "population_size"</strong></p>
@@ -186,6 +191,14 @@ function setupEventListeners() {
     addEventListenerSafe('autoRangeBtn', 'click', autoRange);
     addEventListenerSafe('minRange', 'change', updateColorMapping);
     addEventListenerSafe('maxRange', 'change', updateColorMapping);
+    addEventListenerSafe('valueModeSelect', 'change', (event) => {
+        setVisualizationMode(event.target.value);
+        updateStatistics();
+    });
+    addEventListenerSafe('colorMapSelect', 'change', updateColorMap);
+    addEventListenerSafe('lowColorPicker', 'input', updateCustomColorMap);
+    addEventListenerSafe('midColorPicker', 'input', updateCustomColorMap);
+    addEventListenerSafe('highColorPicker', 'input', updateCustomColorMap);
 
     // Scene colors
     addEventListenerSafe('thresholdedColorPicker', 'change', updateThresholdedColor);

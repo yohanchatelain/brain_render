@@ -2,9 +2,9 @@
   "name": "brain_render",
   "private": true,
   "type": "module",
-  "description": "Brain Cohen's d / NPVR visualizer - static site, dev-only test tooling.",
+  "description": "Numerical variability Visualiser - static site, dev-only test tooling.",
   "scripts": {
-    "test": "node --test test/unit/",
+    "test": "node --test test/unit/*.test.js",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

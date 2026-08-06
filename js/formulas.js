@@ -1,7 +1,8 @@
 /**
  * Pure, DOM-free statistical logic: NPVR/NAVR noise-floor thresholds for four
  * statistic families (Cohen's d, two-sample t, ANCOVA F, partial correlation),
- * plus the paper's Beta-distribution significance-flip model.
+ * the paper's Beta-distribution significance-flip model, and detection of
+ * precomputed retrospective flip probabilities.
  *
  * Every export here is a pure function (no DOM, no global state) so it can be
  * loaded identically by the browser (`<script type="module">`) and by Node's
@@ -17,6 +18,7 @@
 // =============================================================================
 
 export const STATISTIC_TYPES = Object.freeze({
+  FLIP_PROBABILITY: 'flip_probability',
   COHEN_D: 'cohen_d',
   T: 't',
   F: 'F',
@@ -24,6 +26,7 @@ export const STATISTIC_TYPES = Object.freeze({
 });
 
 export const STATISTIC_LABELS = Object.freeze({
+  [STATISTIC_TYPES.FLIP_PROBABILITY]: 'Significance-flip probability',
   [STATISTIC_TYPES.COHEN_D]: "Cohen's d",
   [STATISTIC_TYPES.T]: 'Two-sample t',
   [STATISTIC_TYPES.F]: 'ANCOVA F',
@@ -35,6 +38,7 @@ export const STATISTIC_LABELS = Object.freeze({
 // already matches, so a row that also carries a t/F/r column should detect
 // as that more specific type instead.
 export const STATISTIC_COLUMNS = Object.freeze({
+  [STATISTIC_TYPES.FLIP_PROBABILITY]: ['flip_probability'],
   [STATISTIC_TYPES.T]: ['t', 't_value', 't_stat'],
   [STATISTIC_TYPES.F]: ['F', 'F_value', 'F_stat'],
   [STATISTIC_TYPES.PARTIAL_R]: ['partial_r', 'r_partial', 'pcorr'],
@@ -42,6 +46,7 @@ export const STATISTIC_COLUMNS = Object.freeze({
 });
 
 const DETECTION_PRIORITY = [
+  STATISTIC_TYPES.FLIP_PROBABILITY,
   STATISTIC_TYPES.T,
   STATISTIC_TYPES.F,
   STATISTIC_TYPES.PARTIAL_R,
@@ -449,4 +454,19 @@ export function aggregateStatistics(values) {
   const nanCount = values.length - validValues.length;
   const mean = validValues.length > 0 ? validValues.reduce((sum, v) => sum + v, 0) / validValues.length : 0;
   return { validCount: validValues.length, nanCount, totalCount: values.length, mean };
+}
+
+/** Count regions reported as significant, preferring an explicit source flag. */
+export function countSignificantRegions(entries) {
+  if (!Array.isArray(entries)) return 0;
+
+  return entries.filter((entry) => {
+    if (entry?.originally_significant === true) return true;
+    if (entry?.originally_significant === false) return false;
+
+    if (entry?.p_value == null || entry.p_value === '') return false;
+    const pValue = Number(entry.p_value);
+    const alpha = entry?.alpha == null ? 0.05 : Number(entry.alpha);
+    return Number.isFinite(pValue) && Number.isFinite(alpha) && pValue <= alpha;
+  }).length;
 }

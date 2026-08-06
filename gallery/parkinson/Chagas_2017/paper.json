@@ -1,0 +1,10 @@
+{
+  "title": "Chagas 2017",
+  "url": "https://www.sciencedirect.com/science/article/pii/S0022395616301881",
+  "authors": "Chagas et al.",
+  "year": "2017",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

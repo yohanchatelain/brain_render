@@ -1,0 +1,10 @@
+{
+  "title": "Garcia-Diaz 2014",
+  "url": "https://www.sciencedirect.com/science/article/pii/S1353802014003836",
+  "authors": "Garcia-Diaz et al.",
+  "year": "2014",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

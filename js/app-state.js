@@ -17,6 +17,7 @@ export const state = {
   isThresholded: false,
   navrDataLoaded: false,
   currentStatisticType: null,
+  visualizationMode: 'statistic',
 
   // --- gallery state ---
   galleryData: {},
@@ -37,6 +38,8 @@ export const state = {
   fillLight: null,
   hemisphereLight: null,
   colorMapping: { min: -2.0, max: 2.0 },
+  colorMapName: 'blue-gray-red',
+  colorMapColors: { low: '#3987e5', mid: '#808080', high: '#e66767' },
   isWireframe: false,
   currentView: 'cortical',
   currentAtlas: 'desikan',

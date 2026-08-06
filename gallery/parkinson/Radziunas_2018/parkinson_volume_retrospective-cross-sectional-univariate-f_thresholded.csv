@@ -1,0 +1,8 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+lh_inferiorparietal,0.47027651367048773,0.05,3.7,0.05,0.011771647421208063,,0.5297234863295123,True,55,F,cross-sectional,
+lh_rostralmiddlefrontal,0.05506876629833757,0.03,4.9,0.05,0.011353016560246237,,0.9449312337016624,True,55,F,cross-sectional,
+lh_superiorparietal,0.3986459251378963,0.05,1.93,0.05,0.03948556013477974,,0.6013540748621037,True,55,F,cross-sectional,
+lh_frontalpole,2.3549560685398596e-05,0.004,8.8,0.05,0.00450779740640372,,0.9999764504393146,True,55,F,cross-sectional,
+lh_insula,0.012365300893501852,0.02,5.7,0.05,0.01040049366701018,,0.9876346991064981,True,55,F,cross-sectional,
+rh_entorhinal,6.372680161348399e-14,0.001,11.5,0.05,0.0013409534292226383,,0.9999999999999363,True,55,F,cross-sectional,
+rh_insula,0.4086631301434861,0.05,3.7,0.05,0.03567284404316765,,0.5913368698565139,True,55,F,cross-sectional,

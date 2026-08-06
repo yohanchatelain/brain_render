@@ -542,5 +542,752 @@
     "disease": "schizophrenia",
     "metric": "thickness",
     "subgroup": "all"
+  },
+  {
+    "paper": "Chagas_2017",
+    "file": "parkinson/Chagas_2017/parkinson_subcortical_volume_retrospective-cross-sectional-f_thresholded.csv",
+    "description": "parkinson/Chagas_2017/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Chagas_2017",
+    "file": "parkinson/Chagas_2017/parkinson_thickness_retrospective-cross-sectional-f_thresholded.csv",
+    "description": "parkinson/Chagas_2017/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Chagas_2017",
+    "file": "parkinson/Chagas_2017/parkinson_volume_retrospective-cross-sectional-f_thresholded.csv",
+    "description": "parkinson/Chagas_2017/paper.json",
+    "disease": "parkinson",
+    "metric": "volume",
+    "subgroup": "retrospective-cross-sectional-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Garcia-Diaz_2014",
+    "file": "parkinson/Garcia-Diaz_2014/parkinson_subcortical_volume_retrospective-cross-sectional-group-differences-controls-f_thresholded.csv",
+    "description": "parkinson/Garcia-Diaz_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-group-differences-controls-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Garcia-Diaz_2014",
+    "file": "parkinson/Garcia-Diaz_2014/parkinson_subcortical_volume_retrospective-cross-sectional-group-differences-pd-f_thresholded.csv",
+    "description": "parkinson/Garcia-Diaz_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-group-differences-pd-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Garcia-Diaz_2014",
+    "file": "parkinson/Garcia-Diaz_2014/parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-3ms-f_thresholded.csv",
+    "description": "parkinson/Garcia-Diaz_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-partial-correlation-3ms-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Garcia-Diaz_2014",
+    "file": "parkinson/Garcia-Diaz_2014/parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-mmse-f_thresholded.csv",
+    "description": "parkinson/Garcia-Diaz_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-partial-correlation-mmse-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Gerrits_2016",
+    "file": "parkinson/Gerrits_2016/parkinson_area_retrospective-cross-sectional-t_thresholded.csv",
+    "description": "parkinson/Gerrits_2016/paper.json",
+    "disease": "parkinson",
+    "metric": "area",
+    "subgroup": "retrospective-cross-sectional-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Gerrits_2016",
+    "file": "parkinson/Gerrits_2016/parkinson_subcortical_volume_retrospective-cross-sectional-t_thresholded.csv",
+    "description": "parkinson/Gerrits_2016/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Hanganu_2014",
+    "file": "parkinson/Hanganu_2014/parkinson_subcortical_volume_retrospective-longitudinal-all-pd-r_thresholded.csv",
+    "description": "parkinson/Hanganu_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-all-pd-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Hanganu_2014",
+    "file": "parkinson/Hanganu_2014/parkinson_subcortical_volume_retrospective-longitudinal-pd-mci-r_thresholded.csv",
+    "description": "parkinson/Hanganu_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-pd-mci-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Hanganu_2014",
+    "file": "parkinson/Hanganu_2014/parkinson_subcortical_volume_retrospective-longitudinal-pd-non-mci-r_thresholded.csv",
+    "description": "parkinson/Hanganu_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-pd-non-mci-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pd-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-control-vs-pd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pde-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-control-vs-pde-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pdl-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-control-vs-pdl-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-control-vs-pdm-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-control-vs-pdm-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-disease-duration-r_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-disease-duration-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-hamd-r_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-hamd-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-ledd-r_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-ledd-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-moca-r_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-moca-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-pde-vs-pdl-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-pde-vs-pdl-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-pde-vs-pdm-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-pde-vs-pdm-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-pdm-vs-pdl-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-pdm-vs-pdl-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-updrs-iii-r_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-updrs-iii-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-cross-sectional-upsit-r_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-upsit-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pd-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-control-vs-pd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pde-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-control-vs-pde-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pdl-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-control-vs-pdl-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-control-vs-pdm-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-control-vs-pdm-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-pde-vs-pdl-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-pde-vs-pdl-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-pde-vs-pdm-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-pde-vs-pdm-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Lewis_2015",
+    "file": "parkinson/Lewis_2015/parkinson_subcortical_volume_retrospective-longitudinal-pdm-vs-pdl-t_thresholded.csv",
+    "description": "parkinson/Lewis_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-pdm-vs-pdl-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Li_2022",
+    "file": "parkinson/Li_2022/parkinson_subcortical_volume_retrospective-cross-sectional-f_thresholded.csv",
+    "description": "parkinson/Li_2022/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Mak_2014",
+    "file": "parkinson/Mak_2014/parkinson_subcortical_volume_retrospective-cross-sectional-f_thresholded.csv",
+    "description": "parkinson/Mak_2014/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Pellicano_2015",
+    "file": "parkinson/Pellicano_2015/parkinson_subcortical_volume_retrospective-cross-sectional-pd-non-icd-vs-pd-icd-f_thresholded.csv",
+    "description": "parkinson/Pellicano_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-pd-non-icd-vs-pd-icd-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Pellicano_2015",
+    "file": "parkinson/Pellicano_2015/parkinson_subcortical_volume_retrospective-cross-sectional-pd-vs-hc-f_thresholded.csv",
+    "description": "parkinson/Pellicano_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-pd-vs-hc-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Pellicano_2015",
+    "file": "parkinson/Pellicano_2015/parkinson_thickness_retrospective-cross-sectional-pd-non-icd-vs-pd-icd-f_thresholded.csv",
+    "description": "parkinson/Pellicano_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-pd-non-icd-vs-pd-icd-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Pellicano_2015",
+    "file": "parkinson/Pellicano_2015/parkinson_thickness_retrospective-cross-sectional-pd-vs-hc-f_thresholded.csv",
+    "description": "parkinson/Pellicano_2015/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-pd-vs-hc-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_area_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "area",
+    "subgroup": "retrospective-cross-sectional-adjusted-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_area_retrospective-cross-sectional-univariate-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "area",
+    "subgroup": "retrospective-cross-sectional-univariate-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_subcortical_volume_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-adjusted-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_subcortical_volume_retrospective-cross-sectional-univariate-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-univariate-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_thickness_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-adjusted-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_thickness_retrospective-cross-sectional-univariate-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-univariate-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_volume_retrospective-cross-sectional-adjusted-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "volume",
+    "subgroup": "retrospective-cross-sectional-adjusted-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Radziunas_2018",
+    "file": "parkinson/Radziunas_2018/parkinson_volume_retrospective-cross-sectional-univariate-f_thresholded.csv",
+    "description": "parkinson/Radziunas_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "volume",
+    "subgroup": "retrospective-cross-sectional-univariate-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-cross-sectional-ancova-freesurfer5-f_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-ancova-freesurfer5-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-cross-sectional-ancova-freesurfer6-f_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-ancova-freesurfer6-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-cross-sectional-ancova-freesurfer7-f_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-ancova-freesurfer7-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-fs5-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-partial-correlation-fs5-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-fs6-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-partial-correlation-fs6-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-cross-sectional-partial-correlation-fs7-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-partial-correlation-fs7-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-longitudinal-ancova-freesurfer5-f_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-ancova-freesurfer5-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-longitudinal-ancova-freesurfer6-f_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-ancova-freesurfer6-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-longitudinal-ancova-freesurfer7-f_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-ancova-freesurfer7-f",
+    "statistical_test": "F-test"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-longitudinal-partial-correlation-fs5-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-partial-correlation-fs5-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-longitudinal-partial-correlation-fs6-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-partial-correlation-fs6-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_1",
+    "file": "parkinson/Sokolowski_2024_1/parkinson_subcortical_volume_retrospective-longitudinal-partial-correlation-fs7-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_1/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-partial-correlation-fs7-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-4-pd-mci-vs-hc-t_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-4-pd-mci-vs-hc-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-4-pd-mci-vs-pd-non-mci-t_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-4-pd-mci-vs-pd-non-mci-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-4-pd-non-mci-vs-hc-t_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-4-pd-non-mci-vs-hc-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-all-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-5-pd-all-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-mci-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-5-pd-mci-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-non-mci-r_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-5-pd-non-mci-r",
+    "statistical_test": "Correlation (r)"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-7-pd-mci-vs-hc-t_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-7-pd-mci-vs-hc-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-7-pd-mci-vs-pd-non-mci-t_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-7-pd-mci-vs-pd-non-mci-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Sokolowski_2024_2",
+    "file": "parkinson/Sokolowski_2024_2/parkinson_subcortical_volume_retrospective-longitudinal-table-7-pd-non-mci-vs-hc-t_thresholded.csv",
+    "description": "parkinson/Sokolowski_2024_2/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-7-pd-non-mci-vs-hc-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_subcortical_volume_retrospective-cross-sectional-hc-vs-mildpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-hc-vs-mildpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_subcortical_volume_retrospective-cross-sectional-hc-vs-modpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-hc-vs-modpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_subcortical_volume_retrospective-cross-sectional-hc-vs-sevpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-hc-vs-sevpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_subcortical_volume_retrospective-cross-sectional-mildpd-vs-modpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-mildpd-vs-modpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_subcortical_volume_retrospective-cross-sectional-mildpd-vs-sevpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-mildpd-vs-sevpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_subcortical_volume_retrospective-cross-sectional-modpd-vs-sevpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-modpd-vs-sevpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_thickness_retrospective-cross-sectional-hc-vs-mildpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-hc-vs-mildpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_thickness_retrospective-cross-sectional-hc-vs-modpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-hc-vs-modpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_thickness_retrospective-cross-sectional-hc-vs-sevpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-hc-vs-sevpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_thickness_retrospective-cross-sectional-mildpd-vs-modpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-mildpd-vs-modpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_thickness_retrospective-cross-sectional-mildpd-vs-sevpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-mildpd-vs-sevpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Wilson_2018",
+    "file": "parkinson/Wilson_2018/parkinson_thickness_retrospective-cross-sectional-modpd-vs-sevpd-t_thresholded.csv",
+    "description": "parkinson/Wilson_2018/paper.json",
+    "disease": "parkinson",
+    "metric": "thickness",
+    "subgroup": "retrospective-cross-sectional-modpd-vs-sevpd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Yang_2024",
+    "file": "parkinson/Yang_2024/parkinson_subcortical_volume_retrospective-cross-sectional-table-4-pd-t_thresholded.csv",
+    "description": "parkinson/Yang_2024/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-cross-sectional-table-4-pd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Yang_2024",
+    "file": "parkinson/Yang_2024/parkinson_subcortical_volume_retrospective-longitudinal-table-3-hc-t_thresholded.csv",
+    "description": "parkinson/Yang_2024/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-3-hc-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Yang_2024",
+    "file": "parkinson/Yang_2024/parkinson_subcortical_volume_retrospective-longitudinal-table-3-pd-t_thresholded.csv",
+    "description": "parkinson/Yang_2024/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-3-pd-t",
+    "statistical_test": "t-test"
+  },
+  {
+    "paper": "Yang_2024",
+    "file": "parkinson/Yang_2024/parkinson_subcortical_volume_retrospective-longitudinal-table-5-pd-vs-hc-t_thresholded.csv",
+    "description": "parkinson/Yang_2024/paper.json",
+    "disease": "parkinson",
+    "metric": "subcortical_volume",
+    "subgroup": "retrospective-longitudinal-table-5-pd-vs-hc-t",
+    "statistical_test": "t-test"
   }
 ]

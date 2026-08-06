@@ -1,0 +1,10 @@
+{
+  "title": "Wilson 2018",
+  "url": "https://www.sciencedirect.com/science/article/pii/S0022510X19300206",
+  "authors": "Wilson et al.",
+  "year": "2018",
+  "disease": "Parkinson's Disease",
+  "value": "Significance-flip probability",
+  "statistic_type": "flip_probability",
+  "analysis": "Retrospective analysis from livingpark-numerical-variability-paper"
+}

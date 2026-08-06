@@ -1,0 +1,6 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+Left-Lateral-Ventricle,0.0,0.02,5.0,0.05,0.000722210967154998,,1.0,True,55,F,cross-sectional,
+Right-Lateral-Ventricle,0.0,0.03,4.39,0.05,0.0010836821763848005,,1.0,True,55,F,cross-sectional,
+Right-Hippocampus,0.0014136856565469813,0.03,5.9,0.05,0.005755962720141392,,0.998586314343453,True,55,F,cross-sectional,
+Left-Hippocampus,0.4501736291772722,0.05,3.8,0.05,0.019662494718484334,,0.5498263708227278,True,55,F,cross-sectional,
+Left-Amygdala,0.12228936125311307,0.03,4.9,0.05,0.016957642928304727,,0.8777106387468869,True,55,F,cross-sectional,

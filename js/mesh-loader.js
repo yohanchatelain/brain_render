@@ -2,7 +2,7 @@
 import { state } from './app-state.js';
 import { brainAtlases } from './atlas-definitions.js';
 import { getHemisphere } from './formulas.js';
-import { getColorFromCohenD, updateBrainVisualization } from './scene-renderer.js';
+import { getColorFromCohenD, getVisualizationValue, updateBrainVisualization } from './scene-renderer.js';
 import { showError } from './ui-utils.js';
 
 // Main mesh loading function
@@ -35,25 +35,18 @@ export async function loadBrainMeshes() {
     let loadedCount = 0;
     let errorCount = 0;
 
-    // Only count structures that we actually have data for
-    const structuresToLoad = [];
-    if (state.currentView === 'cortical') {
-        atlas.cortical.forEach(structure => {
-            if (state.currentData[structure]) structuresToLoad.push(structure);
-        });
-    }
-    if (state.currentView === 'subcortical') {
-        atlas.subcortical.forEach(structure => {
-            if (state.currentData[structure]) structuresToLoad.push(structure);
-        });
-    }
+    // Always load the complete atlas view. Sparse datasets (for example,
+    // significant regions only) are easier to interpret in brain context;
+    // regions without data are rendered neutrally by scene-renderer.js.
+    const structuresToLoad = [...(atlas[state.currentView] || [])];
 
     const totalCount = structuresToLoad.length;
-    console.log(`Attempting to load ${totalCount} structures that have data`);
+    const structuresWithData = structuresToLoad.filter((structure) => state.currentData[structure]).length;
+    console.log(`Attempting to load ${totalCount} atlas structures (${structuresWithData} with data)`);
 
     for (const structure of structuresToLoad) {
         try {
-            const type = state.currentData[structure].type;
+            const type = state.currentView;
             await loadSingleMesh(structure, type);
             loadedCount++;
             updateLoadingProgress(loadedCount, totalCount);
@@ -90,7 +83,7 @@ async function loadSingleMesh(structure, type) {
 
     // if structure contains Thalamus, add possible Thalamus paths
     if (structure.includes('Thalamus')) {
-        possiblePaths.push(
+        possiblePaths.unshift(
             `meshes/${type}/${structure}-Proper`,
         );
     }
@@ -205,12 +198,17 @@ function setupMeshProperties(object, structure, type) {
                 structure: structure,
                 type: type,
                 cohen_d: state.currentData[structure]?.cohen_d ?? NaN,
+                visualization_value: getVisualizationValue(
+                    state.currentData[structure],
+                    state.visualizationMode,
+                    structure,
+                ),
                 hemisphere: getHemisphere(structure)
             };
 
             // Better material setup
             try {
-                const color = getColorFromCohenD(child.userData.cohen_d);
+                const color = getColorFromCohenD(child.userData.visualization_value);
 
                 // Create a new material instead of modifying existing one
                 child.material = new THREE.MeshPhongMaterial({

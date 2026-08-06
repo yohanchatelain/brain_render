@@ -1,0 +1,4 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+Left-Lateral-Ventricle,0.0,0.001,14.35,0.05,2.262656729080035e-30,0.0103724130284974,1.0,True,138,T,cross-sectional,
+Right-Lateral-Ventricle,0.0,0.001,11.12,0.05,4.558172595433682e-22,0.0116987617184588,1.0,True,138,T,cross-sectional,
+Left-Inf-Lat-Vent,0.0,0.003,9.43,0.05,7.34600066829574e-17,0.0948660396808894,1.0,True,138,T,cross-sectional,

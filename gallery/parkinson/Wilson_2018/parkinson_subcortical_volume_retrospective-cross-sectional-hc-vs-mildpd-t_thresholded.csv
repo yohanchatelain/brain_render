@@ -1,0 +1,11 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+Left-Thalamus,3.3296124455338063e-29,0.324,,0.05,0.03612831199199141,,3.3296124455338063e-29,False,57,T,cross-sectional,HC_vs_MildPD
+Right-Thalamus,3.3296124455338063e-29,0.324,,0.05,0.03612831199199141,,3.3296124455338063e-29,False,57,T,cross-sectional,HC_vs_MildPD
+Left-Caudate,2.1039891232120573e-24,0.823,,0.05,0.07410435094269864,,2.1039891232120573e-24,False,57,T,cross-sectional,HC_vs_MildPD
+Right-Caudate,2.1039891232120573e-24,0.823,,0.05,0.07410435094269864,,2.1039891232120573e-24,False,57,T,cross-sectional,HC_vs_MildPD
+Left-Putamen,1.2832643707550163e-15,0.713,,0.05,0.09805685376448502,,1.2832643707550163e-15,False,57,T,cross-sectional,HC_vs_MildPD
+Right-Putamen,1.2832643707550163e-15,0.713,,0.05,0.09805685376448502,,1.2832643707550163e-15,False,57,T,cross-sectional,HC_vs_MildPD
+Left-Hippocampus,3.577190256661056e-24,0.618,,0.05,0.07382450722624248,,3.577190256661056e-24,False,57,T,cross-sectional,HC_vs_MildPD
+Right-Hippocampus,3.577190256661056e-24,0.618,,0.05,0.07382450722624248,,3.577190256661056e-24,False,57,T,cross-sectional,HC_vs_MildPD
+Left-Amygdala,2.575925882685046e-13,0.523,,0.05,0.09061732462851113,,2.575925882685046e-13,False,57,T,cross-sectional,HC_vs_MildPD
+Right-Amygdala,2.575925882685046e-13,0.523,,0.05,0.09061732462851113,,2.575925882685046e-13,False,57,T,cross-sectional,HC_vs_MildPD

@@ -1,0 +1,12 @@
+Structure,flip_probability,p,statistic_value,alpha,std_p,std_statistic,probability_significant,originally_significant,population_size,source_test,source_analysis,source_group
+lh_caudalmiddlefrontal,0.2465444590143161,0.04,4.3,0.05,0.016723139490539194,,0.7534555409856839,True,55,F,cross-sectional,
+lh_fusiform,0.013273472620170979,0.02,5.7,0.05,0.010549543964702009,,0.986726527379829,True,55,F,cross-sectional,
+lh_parahippocampal,0.0,0.001,16.3,0.05,8.131484768181762e-05,,1.0,True,55,F,cross-sectional,
+lh_posteriorcingulate,0.04755009282871625,0.02,5.0,0.05,0.01501364325712759,,0.9524499071712837,True,55,F,cross-sectional,
+lh_precentral,3.6962189331468664e-07,0.008,7.6,0.05,0.0044003340084852105,,0.9999996303781067,True,55,F,cross-sectional,
+rh_caudalanteriorcingulate,0.27896691305779764,0.04,4.2,0.05,0.022740205650331507,,0.7210330869422024,True,55,F,cross-sectional,
+rh_isthmuscingulate,0.027819093680488738,0.01,5.1,0.05,0.014597607468527101,,0.9721809063195113,True,55,F,cross-sectional,
+rh_parahippocampal,0.0010000000029444234,0.001,2.0,0.05,0.04653345998055779,,0.9989999999970556,True,55,F,cross-sectional,
+rh_precentral,0.011850903147944791,0.02,5.5,0.05,0.010313949256332517,,0.9881490968520552,True,55,F,cross-sectional,
+rh_superiortemporal,0.007880188920507347,0.02,4.6,0.05,0.009575194118856075,,0.9921198110794927,True,55,F,cross-sectional,
+rh_transversetemporal,0.260358720737492,0.04,4.3,0.05,0.01869641568306026,,0.739641279262508,True,55,F,cross-sectional,

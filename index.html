@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brain Cohen's d Visualizer</title>
+    <title>Numerical variability Visualiser</title>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
@@ -19,7 +19,7 @@
     <div id="container">
         <div id="sidebar">
             <div class="sidebar-header">
-                <h2 class="app-title">Brain Cohen's d Visualizer</h2>
+                <h2 class="app-title">Numerical variability Visualiser</h2>
                 <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark/light theme">
                     <span aria-hidden="true">🌙</span>
                 </button>
@@ -31,7 +31,7 @@
                 column (Cohen's d, t, F, or partial correlation).
             </div>
 
-            <div class="section">
+            <div class="section" id="gallerySection">
                 <h3><span aria-hidden="true">🎨</span> Gallery</h3>
                 <div class="button-row">
                     <button id="loadGalleryBtn" type="button">Browse</button>
@@ -65,7 +65,11 @@
                     <div id="paperInfo" class="paper-info hidden">
                         <h4 id="paperTitle" class="paper-title"></h4>
                         <div id="paperDetails" class="paper-details"></div>
-                        <a id="paperUrl" href="#" target="_blank" rel="noopener" class="paper-url">View Article</a>
+                        <a id="paperUrl" href="#" target="_blank" rel="noopener" class="paper-url">Original article ↗</a>
+                        <details id="paperBibtex" class="paper-bibtex hidden">
+                            <summary>BibTeX citation</summary>
+                            <pre id="paperBibtexText"></pre>
+                        </details>
                     </div>
 
                     <button id="loadDatasetBtn" type="button" class="hidden load-dataset-btn">Load Dataset</button>
@@ -76,7 +80,7 @@
                 </div>
             </div>
 
-            <div class="section">
+            <div class="section" id="dataUploadSection">
                 <h3><span aria-hidden="true">📁</span> Data Upload</h3>
 
                 <div class="field">
@@ -122,13 +126,49 @@
                 </div>
             </div>
 
-            <div class="section">
+            <div class="section" id="colorMappingSection">
                 <h3><span aria-hidden="true">🎨</span> Color Mapping</h3>
+                <div class="value-mode-controls">
+                    <label for="valueModeSelect">Displayed value:</label>
+                    <select id="valueModeSelect">
+                        <option value="p_value">p-value intensity</option>
+                        <option value="statistic" selected>Statistical test value intensity</option>
+                        <option value="p_uncertainty">p-value uncertainty (SD)</option>
+                        <option value="statistic_uncertainty">Statistical test value uncertainty (SD)</option>
+                        <option value="flip_probability">Probability of significance flip</option>
+                    </select>
+                </div>
                 <div id="colorbar" role="img" aria-label="Color scale from blue (negative) to red (positive)"></div>
                 <div class="colorbar-label">
                     <span id="minLabel">-2.0</span>
                     <span id="colorbarValueLabel">Cohen's d</span>
                     <span id="maxLabel">2.0</span>
+                </div>
+
+                <div class="color-map-controls">
+                    <label for="colorMapSelect">Palette:</label>
+                    <select id="colorMapSelect">
+                        <option value="blue-gray-red">Blue–gray–red</option>
+                        <option value="blue-white-red">Blue–white–red</option>
+                        <option value="viridis">Viridis</option>
+                        <option value="cividis">Cividis</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+
+                <div class="color-map-pickers" aria-label="Custom color-map stops">
+                    <div class="color-picker-field">
+                        <label for="lowColorPicker">Low</label>
+                        <input type="color" id="lowColorPicker" value="#3987e5">
+                    </div>
+                    <div class="color-picker-field">
+                        <label for="midColorPicker">Midpoint</label>
+                        <input type="color" id="midColorPicker" value="#808080">
+                    </div>
+                    <div class="color-picker-field">
+                        <label for="highColorPicker">High</label>
+                        <input type="color" id="highColorPicker" value="#e66767">
+                    </div>
                 </div>
 
                 <div class="range-controls">
@@ -144,7 +184,7 @@
                 </div>
             </div>
 
-            <div class="section">
+            <div class="section" id="sceneColorsSection">
                 <h3><span aria-hidden="true">🌈</span> Scene Colors</h3>
                 <div class="color-picker-row">
                     <div class="color-picker-field">
@@ -161,7 +201,7 @@
                 <button id="resetColorsBtn" type="button" class="full-width-btn">Reset to Default</button>
             </div>
 
-            <div class="section">
+            <div class="section" id="cameraControlsSection">
                 <h3><span aria-hidden="true">🎮</span> Camera Controls</h3>
                 <div class="button-group">
                     <button id="orbitBtn" type="button" class="control-btn active" aria-pressed="true">Orbit</button>
@@ -196,7 +236,7 @@
                 </div>
             </div>
 
-            <div class="section">
+            <div class="section" id="displayOptionsSection">
                 <h3><span aria-hidden="true">⚙️</span> Display Options</h3>
                 <div class="button-group">
                     <button id="wireframeBtn" type="button">Wireframe</button>
@@ -253,19 +293,23 @@
             <div class="stats-horizontal">
                 <div class="stat-item">
                     <div class="stat-number" id="validCount">0</div>
-                    <div class="stat-label">Non-thresholded</div>
+                    <div class="stat-label">Available</div>
                 </div>
                 <div class="stat-item">
                     <div class="stat-number" id="nanCount">0</div>
-                    <div class="stat-label">Thresholded</div>
+                    <div class="stat-label">Unavailable</div>
                 </div>
                 <div class="stat-item">
                     <div class="stat-number" id="totalCount">0</div>
                     <div class="stat-label">Total</div>
                 </div>
                 <div class="stat-item">
+                    <div class="stat-number" id="significantCount">0</div>
+                    <div class="stat-label">Significant</div>
+                </div>
+                <div class="stat-item">
                     <div class="stat-number" id="meanCohen">0.00</div>
-                    <div class="stat-label">Mean value</div>
+                    <div class="stat-label">Mean displayed</div>
                 </div>
             </div>
         </div>
