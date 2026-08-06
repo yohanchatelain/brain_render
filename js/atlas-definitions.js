@@ -1,5 +1,5 @@
 // Brain structure definitions for different atlases
-const brainAtlases = {
+export const brainAtlases = {
     desikan: {
         cortical: [
             'lh_bankssts', 'rh_bankssts', 'lh_caudalanteriorcingulate', 'rh_caudalanteriorcingulate',
@@ -57,6 +57,3 @@ const brainAtlases = {
         ]
     }
 };
-
-// Expose to window object for global access
-window.brainAtlases = brainAtlases;

@@ -1,0 +1,4 @@
+node_modules/
+test-results/
+playwright-report/
+.vscode/PythonImportHelper-v2-Completion.json

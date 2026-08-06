@@ -1,10 +1,13 @@
 // Mesh loading and management functionality
-let brainMeshes = [];
-let meshLoadingPromises = new Map();
+import { state } from './app-state.js';
+import { brainAtlases } from './atlas-definitions.js';
+import { getHemisphere } from './formulas.js';
+import { getColorFromCohenD, updateBrainVisualization } from './scene-renderer.js';
+import { showError } from './ui-utils.js';
 
 // Main mesh loading function
-async function loadBrainMeshes() {
-    if (Object.keys(currentData).length === 0) {
+export async function loadBrainMeshes() {
+    if (Object.keys(state.currentData).length === 0) {
         showError('No data loaded. Please upload a CSV file first.');
         return;
     }
@@ -17,40 +20,40 @@ async function loadBrainMeshes() {
         return;
     }
 
-    document.getElementById('loading').style.display = 'block';
-    document.getElementById('loading').textContent = 'Loading brain meshes...';
+    const loadingEl = document.getElementById('loading');
+    loadingEl.style.display = 'block';
+    loadingEl.textContent = 'Loading brain meshes...';
 
     clearBrainMeshes();
 
-    const atlas = brainAtlases[currentAtlas];
+    const atlas = brainAtlases[state.currentAtlas];
     if (!atlas) {
-        showError(`Atlas "${currentAtlas}" not found.`);
+        showError(`Atlas "${state.currentAtlas}" not found.`);
         return;
     }
 
     let loadedCount = 0;
-    let totalCount = 0;
     let errorCount = 0;
 
     // Only count structures that we actually have data for
     const structuresToLoad = [];
-    if (currentView === 'cortical') {
+    if (state.currentView === 'cortical') {
         atlas.cortical.forEach(structure => {
-            if (currentData[structure]) structuresToLoad.push(structure);
+            if (state.currentData[structure]) structuresToLoad.push(structure);
         });
     }
-    if (currentView === 'subcortical') {
+    if (state.currentView === 'subcortical') {
         atlas.subcortical.forEach(structure => {
-            if (currentData[structure]) structuresToLoad.push(structure);
+            if (state.currentData[structure]) structuresToLoad.push(structure);
         });
     }
 
-    totalCount = structuresToLoad.length;
+    const totalCount = structuresToLoad.length;
     console.log(`Attempting to load ${totalCount} structures that have data`);
 
     for (const structure of structuresToLoad) {
         try {
-            const type = currentData[structure].type;
+            const type = state.currentData[structure].type;
             await loadSingleMesh(structure, type);
             loadedCount++;
             updateLoadingProgress(loadedCount, totalCount);
@@ -60,21 +63,22 @@ async function loadBrainMeshes() {
         }
     }
 
-    document.getElementById('loading').style.display = 'none';
+    loadingEl.style.display = 'none';
 
-    if (brainMeshes.length === 0) {
+    if (state.brainMeshes.length === 0) {
         console.warn(`No mesh files found. Creating simple visualization from CSV data.`);
     } else {
         updateBrainVisualization();
-        console.log(`Successfully loaded ${brainMeshes.length} brain structures (${errorCount} failed)`);
+        console.log(`Successfully loaded ${state.brainMeshes.length} brain structures (${errorCount} failed)`);
     }
 }
 
 // Load a single mesh file
 async function loadSingleMesh(structure, type) {
+    let possiblePaths;
     if (type === 'cortical') {
         possiblePaths = [
-            `meshes/${type}/${currentAtlas}/${structure}`,
+            `meshes/${type}/${state.currentAtlas}/${structure}`,
         ];
     } else if (type === 'subcortical') {
         possiblePaths = [
@@ -111,7 +115,7 @@ async function loadSingleMesh(structure, type) {
                 const object = await loadMeshFile(path, format);
                 if (object) {
                     setupMeshProperties(object, structure, type);
-                    scene.add(object);
+                    state.scene.add(object);
                     console.log(`Successfully loaded ${structure} from ${path}`);
                     return object;
                 }
@@ -158,7 +162,7 @@ function loadMeshFile(path, format) {
             }
         };
 
-        const onProgress = (progress) => {
+        const onProgress = () => {
             // Optional: handle loading progress
         };
 
@@ -200,7 +204,7 @@ function setupMeshProperties(object, structure, type) {
             child.userData = {
                 structure: structure,
                 type: type,
-                cohen_d: currentData[structure]?.cohen_d || NaN,
+                cohen_d: state.currentData[structure]?.cohen_d ?? NaN,
                 hemisphere: getHemisphere(structure)
             };
 
@@ -221,8 +225,7 @@ function setupMeshProperties(object, structure, type) {
                 child.castShadow = true;
                 child.receiveShadow = true;
 
-                brainMeshes.push(child);
-                console.log(`Successfully set up mesh for ${structure} with color:`, color);
+                state.brainMeshes.push(child);
             } catch (error) {
                 console.warn(`Error setting up mesh properties for ${structure}:`, error);
                 child.material = new THREE.MeshPhongMaterial({
@@ -231,110 +234,54 @@ function setupMeshProperties(object, structure, type) {
                     opacity: 1,
                     flatShading: false
                 });
-                brainMeshes.push(child);
+                state.brainMeshes.push(child);
             }
         }
     });
 }
 
-
-
-// Position structures in 3D space for simple visualization
-function getStructurePosition(structure, type, hemisphere, index) {
-    const leftOffset = hemisphere === 'left' ? -1 : 1;
-    const baseDistance = 25;
-
-    let yPos = 0;
-    if (structure.includes('frontal') || structure.includes('Frontal')) yPos = 15;
-    else if (structure.includes('temporal') || structure.includes('Temporal')) yPos = -10;
-    else if (structure.includes('parietal') || structure.includes('Parietal')) yPos = 10;
-    else if (structure.includes('occipital') || structure.includes('Occipital')) yPos = 5;
-    else if (structure.includes('cingulate') || structure.includes('Cingulate')) yPos = 8;
-
-    let zPos = 0;
-    if (structure.includes('anterior') || structure.includes('frontal')) zPos = 20;
-    else if (structure.includes('posterior') || structure.includes('occipital')) zPos = -15;
-    else if (structure.includes('middle') || structure.includes('central')) zPos = 0;
-
-    if (type === 'subcortical') {
-        if (structure.includes('Hippocampus')) return { x: leftOffset * 15, y: -8, z: -5 };
-        if (structure.includes('Amygdala')) return { x: leftOffset * 12, y: -5, z: -8 };
-        if (structure.includes('Thalamus')) return { x: leftOffset * 8, y: 0, z: 0 };
-        if (structure.includes('Caudate')) return { x: leftOffset * 10, y: 8, z: 5 };
-        if (structure.includes('Putamen')) return { x: leftOffset * 12, y: 3, z: 2 };
-        if (structure.includes('Pallidum')) return { x: leftOffset * 9, y: 1, z: 3 };
-
-        return {
-            x: leftOffset * (8 + (index % 3) * 3),
-            y: -2 + (index % 3) * 4,
-            z: (index % 3) * 3
-        };
-    }
-
-    return {
-        x: leftOffset * (baseDistance + (index % 5) * 3),
-        y: yPos + (index % 3) * 5,
-        z: zPos + (index % 4) * 4
-    };
-}
-
-// Create brain outline for simple visualization
-function createBrainOutline() {
-    try {
-        const leftHemisphere = new THREE.SphereGeometry(35, 16, 16, 0, Math.PI, 0, Math.PI);
-        const rightHemisphere = new THREE.SphereGeometry(35, 16, 16, Math.PI, Math.PI, 0, Math.PI);
-
-        const outlineMaterial = new THREE.MeshPhongMaterial({
-            color: 0x333333,
-            transparent: true,
-            opacity: 0.1,
-            wireframe: false
-        });
-
-        const leftMesh = new THREE.Mesh(leftHemisphere, outlineMaterial.clone());
-        const rightMesh = new THREE.Mesh(rightHemisphere, outlineMaterial.clone());
-
-        leftMesh.position.set(-5, 0, 0);
-        rightMesh.position.set(5, 0, 0);
-        leftMesh.userData = { isBrainOutline: true };
-        rightMesh.userData = { isBrainOutline: true };
-
-        scene.add(leftMesh);
-        scene.add(rightMesh);
-
-    } catch (error) {
-        console.warn('Error creating brain outline:', error);
-    }
-}
-
-// Utility functions
-function getHemisphere(structure) {
-    if (structure.startsWith('lh_') || structure.includes('Left-') || structure.startsWith('L_')) {
-        return 'left';
-    } else if (structure.startsWith('rh_') || structure.includes('Right-') || structure.startsWith('R_')) {
-        return 'right';
-    }
-    return 'unknown';
-}
-
 function updateLoadingProgress(loaded, total) {
     const percentage = Math.round((loaded / total) * 100);
-    document.getElementById('loading').textContent = `Loading brain meshes... ${percentage}% (${loaded}/${total})`;
+    const loadingEl = document.getElementById('loading');
+    if (loadingEl) {
+        loadingEl.textContent = `Loading brain meshes... ${percentage}% (${loaded}/${total})`;
+    }
 }
 
-function clearBrainMeshes() {
-    brainMeshes.forEach(mesh => {
+/** Switches cortical/subcortical view and reloads meshes for it. */
+export function setView(view) {
+    state.currentView = view;
+
+    document.querySelectorAll('#corticalBtn, #subcorticalBtn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', 'false');
+    });
+    const activeBtn = document.getElementById(view + 'Btn');
+    if (activeBtn) {
+        activeBtn.classList.add('active');
+        activeBtn.setAttribute('aria-pressed', 'true');
+    }
+
+    if (Object.keys(state.currentData).length > 0) {
+        loadBrainMeshes();
+    }
+}
+
+export function clearBrainMeshes() {
+    state.brainMeshes.forEach(mesh => {
         if (mesh.parent) {
             mesh.parent.remove(mesh);
         }
     });
-    brainMeshes = [];
+    state.brainMeshes = [];
+
+    if (!state.scene) return;
 
     const objectsToRemove = [];
-    scene.traverse((object) => {
+    state.scene.traverse((object) => {
         if (object.userData && (object.userData.structure || object.userData.isBrainMesh || object.userData.isBrainOutline)) {
             objectsToRemove.push(object);
         }
     });
-    objectsToRemove.forEach(obj => scene.remove(obj));
+    objectsToRemove.forEach(obj => state.scene.remove(obj));
 }

@@ -7,9 +7,10 @@ GitHub Pages Setup Instructions:
 5. Your site will be available at: username.github.io/repository-name
 
 Required Files:
-1. CSV file with "Structure" and "Cohen_d" columns
+1. CSV file with "Structure", an effect-size/statistic column (Cohen_d, t, F, or
+   partial_r), and "population_size"
 2. Brain mesh files from Brain for Blender (brainder.org)
-3. NAVR data files for thresholding (optional)
+3. NAVR/NPVR reference data files for thresholding (optional)
 4. Gallery datasets (optional)
 
 File Structure:
@@ -17,51 +18,59 @@ File Structure:
 /meshes/subcortical/        (for subcortical OBJ files)
 /meshes/[structure].obj     (fallback location)
 
-/data/desikan/              (NAVR data files for Desikan atlas)
+/data/desikan/              (NAVR/NPVR reference data files for Desikan atlas)
   navr_cortical_thickness.csv
   navr_cortical_area.csv
   navr_cortical_volume.csv
   navr_subcortical_volume.csv
-/data/destrieux/            (NAVR data files for Destrieux atlas)
-/data/dkt/                  (NAVR data files for DKT atlas)
+/data/destrieux/            (NOT YET AVAILABLE - Destrieux atlas will show a load error)
+/data/dkt/                  (NOT YET AVAILABLE - DKT atlas will show a load error)
+
+Regenerate the Desikan reference files from the latest livingpark-numerical-variability
+analysis with: python3 data/regenerate_navr_reference.py --source <path-to-results/npvr/csv_all>
 
 Gallery Structure:
 /gallery/index.json         (required - list of all datasets)
-/gallery/{paper}/csv/{disease}_{metric}_{subgroup}_thresholded.csv
-/gallery/{paper}/desc/{disease}_{metric}_{subgroup}.json (optional - paper metadata)
+/gallery/{paper}/{disease}/{disease}_{metric}_{subgroup}_thresholded.csv
+/gallery/{paper}/{disease}/{disease}_{metric}_{subgroup}.json (optional - paper metadata)
 
 Gallery Index File Format (gallery/index.json):
 [
   {
-    "file": "Hettwer_2022/csv/adhd_thickness_all_thresholded.csv",
-    "description": "Hettwer_2022/desc/adhd_thickness_all.json",
+    "file": "Hettwer_2022/adhd/adhd_thickness_all_thresholded.csv",
+    "description": "Hettwer_2022/adhd/adhd_thickness_all.json",
     "disease": "adhd",
-    "metric": "thickness", 
+    "metric": "thickness",
     "subgroup": "all",
     "paper": "Hettwer_2022"
   },
   {
-    "file": "enigma/csv/schizophrenia_area_adult_thresholded.csv",
-    "description": "enigma/desc/schizophrenia_area_adult.json",
+    "file": "enigma/schizophrenia/schizophrenia_area_adult_thresholded.csv",
+    "description": "enigma/schizophrenia/schizophrenia_area_adult.json",
     "disease": "schizophrenia",
     "metric": "area",
     "subgroup": "adult",
     "paper": "enigma"
   }
 ]
+Regenerate this index by running: python3 gallery/build_index.py
 
 Gallery Description File Format (optional - {disease}_{metric}_{subgroup}.json):
 {
   "title": "Coordinated cortical thickness alterations across six neurodevelopmental and psychiatric disorders",
-  "url": "https://doi.org/10.1038/s41467-022-34367-6", 
+  "url": "https://doi.org/10.1038/s41467-022-34367-6",
   "authors": "M. D. Hettwer et al.",
   "year": "2022",
   "disease": "Attention-Deficit/Hyperactivity Disorder (ADHD)",
   "subgroup": "adult",
   "case-control": "ADHD vs Controls",
   "metric": "Cortical thickness",
-  "value": "Cohen-d"
+  "value": "Cohen-d",
+  "statistic_type": "cohen_d"
 }
+"statistic_type" is optional (cohen_d | t | F | partial_r) - when present it overrides
+column-sniffing for that dataset. Every current gallery dataset is Cohen's-d based and
+is correctly auto-detected without this field.
 
 Gallery Navigation:
 Cascading dropdowns: Paper > Disease > Metric > Subgroup
@@ -72,27 +81,39 @@ Cascading dropdowns: Paper > Disease > Metric > Subgroup
 
 Example Gallery Files:
 /gallery/index.json
-/gallery/Hettwer_2022/csv/adhd_thickness_all_thresholded.csv
-/gallery/Hettwer_2022/desc/adhd_thickness_all.json
-/gallery/enigma/csv/schizophrenia_area_adult_thresholded.csv
-/gallery/enigma/desc/schizophrenia_area_adult.json
+/gallery/Hettwer_2022/adhd/adhd_thickness_all_thresholded.csv
+/gallery/Hettwer_2022/adhd/adhd_thickness_all.json
+/gallery/enigma/schizophrenia/schizophrenia_area_adult_thresholded.csv
+/gallery/enigma/schizophrenia/schizophrenia_area_adult.json
 
-NAVR File Formats:
-Cortical: region,hemisphere,NAVR,NAVR_corrected,correction,population_size
-Subcortical: region,NAVR,NAVR_corrected,correction,population_size
+NAVR/NPVR Reference File Formats:
+Cortical: region,hemisphere,NAVR
+Subcortical: region,NAVR
 
 IMPORTANT: Use OBJ format for best compatibility. PLY files may cause WebGL errors.
 
-The CSV file should have columns: "Structure" and "Cohen_d"
+The CSV file should have columns: "Structure", an effect-size/statistic column, and
+"population_size". Supported statistic columns (auto-detected):
+  Cohen's d:            Cohen_d, d_icv, Cohen_d_thresholded, d_icv_thresholded
+  Two-sample t:         t, t_value, t_stat
+  ANCOVA F:             F, F_value, F_stat
+  Partial correlation:  partial_r, r_partial, pcorr
+
 Structure names must match the mesh filenames (without extension).
 
 Example: lh_bankssts.obj matches CSV row with Structure = "lh_bankssts"
 
-NAVR Thresholding:
-- Load NAVR data files for statistical thresholding
-- Cohen's d values below NAVR_corrected threshold are set to NaN
+NPVR Thresholding (formerly "NAVR thresholding" - NAVR was renamed NPVR in the paper;
+this app keeps "NAVR" as the internal file/column name for backward compatibility):
+- Load NAVR/NPVR reference data for statistical thresholding
+- Threshold = 2/sqrt(YOUR dataset's population_size) x NAVR for Cohen's d (analogous
+  formulas for t/F/partial-r - see README.md). Uses the study's OWN population_size,
+  not a fixed reference-cohort size.
+- Values below the threshold are set to NaN (masked as unreliable)
+- Rows missing population_size are skipped (never silently masked) and a warning is shown
 - Toggle between thresholded and unthresholded views
-- Click structures to see NAVR values and thresholding info
+- Click structures to see NAVR values, the computed threshold, and (when a raw p-value
+  column is present) an estimated false-positive/false-negative risk from numerical noise
 
 Gallery Features:
 - Cascading dropdown navigation (Paper > Disease > Metric > Subgroup)

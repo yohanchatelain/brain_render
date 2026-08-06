@@ -1,0 +1,4 @@
+Structure,t_value,n_patients,n_controls,population_size,p
+lh_precentral,3.5,60,60,120,0.0007
+lh_postcentral,1.1,60,60,120,0.2716
+rh_insula,0.4,60,60,120,0.6900

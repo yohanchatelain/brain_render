@@ -1,118 +1,142 @@
-// Main application initialization and coordination
+// Main application entry point: initialization, event wiring, orchestration.
+import { state } from './app-state.js';
+import {
+    setupScene,
+    setupControls,
+    animate,
+    handleResize,
+    toggleTheme,
+    toggleShowThresholded,
+    updateThresholdedColor,
+    updateBackgroundColor,
+    resetSceneColors,
+    toggleWireframe,
+    resetView,
+    toggleInfo,
+    debugMeshes,
+    updateColorMapping,
+    autoRange,
+    updateColorbar,
+    updateBrainVisualization,
+} from './scene-renderer.js';
+import { loadBrainMeshes, setView } from './mesh-loader.js';
+import {
+    loadNavrData,
+    toggleThresholding,
+    exportThresholdedData,
+    initializeDataProcessing,
+    updateMeshUserData,
+    updateStatistics,
+} from './data-processing.js';
+import {
+    loadGallery,
+    onPaperChange,
+    onDiseaseChange,
+    onMetricChange,
+    onSubgroupChange,
+    onMetricUploadChange,
+    loadSelectedDataset,
+    loadRandomExample,
+    refreshGallery,
+} from './gallery-manager.js';
 
-// Initialize the application
-function init() {
-    setupScene();
-    window.cameraControls = setupControls();
-    setupEventListeners();
-
-    // Set initial state after a small delay to ensure DOM is ready
-    setTimeout(() => {
-        setupInitialState();
-    }, 100);
-
-    showInitialMessage();
-    animate();
-}
-
-function setupInitialState() {
-    // Initially disable file upload until metric is selected
-    const csvFile = document.getElementById('csvFile');
-    const metricSelectUpload = document.getElementById('metricSelectUpload');
-    const uploadWarning = document.getElementById('uploadWarning');
-
-    console.log('setupInitialState called');
-
-    if (csvFile) {
-        csvFile.disabled = true;
-        console.log('Initial state: csvFile.disabled set to true');
-    }
-
-    if (uploadWarning) {
-        uploadWarning.style.display = 'block';
-        console.log('Upload warning shown initially');
-    }
-
-    // Trigger onMetricUploadChange to set up initial state if function exists
-    if (typeof onMetricUploadChange === 'function') {
-        onMetricUploadChange();
+function addEventListenerSafe(elementId, event, handler) {
+    const element = document.getElementById(elementId);
+    if (element) {
+        element.addEventListener(event, handler);
     } else {
-        console.log('onMetricUploadChange not available yet');
+        console.warn(`[APP] Element not found: ${elementId}`);
     }
 }
 
-// Debug function for testing
-window.testMetricChange = function () {
-    console.log('Manual test of metric change functionality');
-    const metricSelect = document.getElementById('metricSelect');
-    const csvFile = document.getElementById('csvFile');
+function handleAtlasChange() {
+    const newAtlas = document.getElementById('atlasSelect').value;
+    if (newAtlas === state.currentAtlas) return;
 
-    console.log('Current metricSelect value:', metricSelect ? metricSelect.value : 'element not found');
-    console.log('Current csvFile.disabled:', csvFile ? csvFile.disabled : 'element not found');
+    state.currentAtlas = newAtlas;
 
-    handleMetricChange();
-};
+    // Reset NPVR data when atlas changes - reference tables are atlas-specific
+    state.navrData = {};
+    state.navrDataLoaded = false;
+    state.isThresholded = false;
 
-// Direct enable function for testing
-window.forceEnableUpload = function () {
-    console.log('Force enabling upload...');
-    const csvFile = document.getElementById('csvFile');
-    const uploadWarning = document.getElementById('uploadWarning');
-
-    if (csvFile) {
-        csvFile.disabled = false;
-        csvFile.removeAttribute('disabled');
-        console.log('csvFile force enabled');
+    const toggleBtn = document.getElementById('toggleThresholdBtn');
+    if (toggleBtn) {
+        toggleBtn.disabled = true;
+        toggleBtn.textContent = 'Apply Threshold';
+        toggleBtn.classList.remove('is-active-threshold');
     }
-    if (uploadWarning) {
-        uploadWarning.style.display = 'none';
-        console.log('Warning hidden');
+    const statusEl = document.getElementById('thresholdStatus');
+    if (statusEl) statusEl.textContent = 'No NPVR data loaded';
+
+    // Restore original (unthresholded) data since the threshold no longer applies
+    if (Object.keys(state.originalData).length > 0) {
+        state.currentData = {};
+        Object.keys(state.originalData).forEach(structure => {
+            state.currentData[structure] = { ...state.originalData[structure] };
+        });
+        updateMeshUserData();
+        updateStatistics();
+        updateBrainVisualization();
     }
-};
 
-// JavaScript to make sidebar sections collapsible with visible toggle indicators
+    if (Object.keys(state.currentData).length > 0) {
+        loadBrainMeshes();
+    }
+}
 
+function setupCollapsibleSections() {
+    document.querySelectorAll('.section').forEach(section => {
+        const header = section.querySelector('h3');
+        if (!header) return;
+        const wrapper = document.createElement('div');
+        wrapper.classList.add('section-content');
 
-document.querySelectorAll('.section').forEach(section => {
-    const header = section.querySelector('h3');
-    const wrapper = document.createElement('div');
-    wrapper.classList.add('section-content');
+        Array.from(section.childNodes).forEach(node => {
+            if (node !== header) wrapper.appendChild(node);
+        });
 
-    // Move all nodes except the header into the wrapper
-    Array.from(section.childNodes).forEach(node => {
-        if (node !== header) wrapper.appendChild(node);
+        section.innerHTML = '';
+        section.appendChild(header);
+        section.appendChild(wrapper);
+
+        const indicator = document.createElement('span');
+        indicator.classList.add('toggle-indicator');
+        indicator.setAttribute('aria-hidden', 'true');
+        indicator.textContent = '▼';
+        header.appendChild(indicator);
+
+        header.setAttribute('tabindex', '0');
+        header.setAttribute('role', 'button');
+        header.setAttribute('aria-expanded', 'true');
+
+        const toggle = () => {
+            section.classList.toggle('collapsed');
+            const isCollapsed = section.classList.contains('collapsed');
+            indicator.textContent = isCollapsed ? '▲' : '▼';
+            header.setAttribute('aria-expanded', String(!isCollapsed));
+        };
+
+        header.addEventListener('click', toggle);
+        header.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggle();
+            }
+        });
     });
-
-    // Clear section and re-append header + content wrapper
-    section.innerHTML = '';
-    section.appendChild(header);
-    section.appendChild(wrapper);
-
-    // Create and append toggle indicator
-    const indicator = document.createElement('span');
-    indicator.classList.add('toggle-indicator');
-    indicator.textContent = '▼';
-    header.appendChild(indicator);
-
-    // Add click handler to toggle collapsed state
-    header.addEventListener('click', () => {
-        section.classList.toggle('collapsed');
-        const isCollapsed = section.classList.contains('collapsed');
-        indicator.textContent = isCollapsed ? '▲' : '▼';
-    });
-});
-
+}
 
 function showInitialMessage() {
     const loading = document.getElementById('loading');
     loading.style.display = 'block';
     loading.innerHTML = `
-        <div style="text-align: center;">
-            <h3 style="color: #4fc3f7; margin-bottom: 15px;">Brain Visualizer Ready</h3>
-            <p style="margin-bottom: 10px;"><strong>Browse the gallery for sample datasets</strong></p>
-            <p style="margin-bottom: 10px;">or</p>
-            <p style="margin-bottom: 10px;"><strong>Upload a CSV file with "Structure", "Cohen_d" and "population_size" columns</strong></p>
-            <p style="font-size: 12px; opacity: 0.8;">Click anywhere to dismiss this message</p>
+        <div class="loading-welcome">
+            <h3>Brain Visualizer Ready</h3>
+            <p><strong>Browse the gallery for sample datasets</strong></p>
+            <p>or</p>
+            <p><strong>Upload a CSV file with "Structure", an effect-size/statistic column, and "population_size"</strong></p>
+            <p class="loading-welcome-hint">Click anywhere to dismiss this message</p>
         </div>
     `;
 
@@ -126,135 +150,94 @@ function showInitialMessage() {
     }, 100);
 }
 
-function setupEventListeners() {
-    console.log('setupEventListeners called');
-
-    // Helper function to safely add event listeners
-    function addEventListenerSafe(elementId, event, handler) {
-        const element = document.getElementById(elementId);
-        if (element) {
-            element.addEventListener(event, handler);
-            console.log(`✅ Event listener added to ${elementId}`);
-        } else {
-            console.warn(`⚠️ Element not found: ${elementId}`);
-        }
-    }
-
-    // File upload handler
+function setupInitialState() {
     const csvFile = document.getElementById('csvFile');
-    if (csvFile) {
-        csvFile.addEventListener('change', handleFileUpload);
-        console.log('✅ File upload handler added');
-    } else {
-        console.warn('⚠️ csvFile element not found');
-    }
+    const uploadWarning = document.getElementById('uploadWarning');
+
+    if (csvFile) csvFile.disabled = true;
+    if (uploadWarning) uploadWarning.style.display = 'block';
+
+    onMetricUploadChange();
+}
+
+function setupEventListeners() {
+    // File upload handler is wired by initializeDataProcessing() (data-processing.js).
+
+    // Gallery
+    addEventListenerSafe('loadGalleryBtn', 'click', loadGallery);
+    addEventListenerSafe('randomExampleBtn', 'click', loadRandomExample);
+    addEventListenerSafe('refreshGalleryBtn', 'click', refreshGallery);
+    addEventListenerSafe('paperSelect', 'change', onPaperChange);
+    addEventListenerSafe('diseaseSelect', 'change', onDiseaseChange);
+    addEventListenerSafe('metricSelect', 'change', onMetricChange);
+    addEventListenerSafe('subgroupSelect', 'change', onSubgroupChange);
+    addEventListenerSafe('loadDatasetBtn', 'click', loadSelectedDataset);
 
     // View buttons
     addEventListenerSafe('corticalBtn', 'click', () => setView('cortical'));
     addEventListenerSafe('subcorticalBtn', 'click', () => setView('subcortical'));
 
-    // Atlas selector
+    // Atlas / metric selectors
     addEventListenerSafe('atlasSelect', 'change', handleAtlasChange);
-
-    // Metric selectors (both gallery and upload)
-    addEventListenerSafe('metricSelect', 'change', onMetricChange);
     addEventListenerSafe('metricSelectUpload', 'change', onMetricUploadChange);
 
-    // Color range controls
+    // Color mapping
+    addEventListenerSafe('updateRangeBtn', 'click', updateColorMapping);
+    addEventListenerSafe('autoRangeBtn', 'click', autoRange);
     addEventListenerSafe('minRange', 'change', updateColorMapping);
     addEventListenerSafe('maxRange', 'change', updateColorMapping);
 
-    // Global window resize handler
+    // Scene colors
+    addEventListenerSafe('thresholdedColorPicker', 'change', updateThresholdedColor);
+    addEventListenerSafe('backgroundColorPicker', 'change', updateBackgroundColor);
+    addEventListenerSafe('resetColorsBtn', 'click', resetSceneColors);
+
+    // Display options
+    addEventListenerSafe('wireframeBtn', 'click', toggleWireframe);
+    addEventListenerSafe('resetViewBtn', 'click', resetView);
+    addEventListenerSafe('toggleInfoBtn', 'click', toggleInfo);
+    addEventListenerSafe('debugMeshesBtn', 'click', debugMeshes);
+
+    // Thresholding
+    addEventListenerSafe('loadNavrBtn', 'click', loadNavrData);
+    addEventListenerSafe('toggleThresholdBtn', 'click', toggleThresholding);
+    addEventListenerSafe('exportDataBtn', 'click', exportThresholdedData);
+    addEventListenerSafe('showThresholdedCheck', 'change', toggleShowThresholded);
+
+    // Theme
+    addEventListenerSafe('themeToggle', 'click', toggleTheme);
+
     window.addEventListener('resize', handleResize);
-    console.log('✅ Window resize handler added');
 }
 
-function handleAtlasChange() {
-    const newAtlas = document.getElementById('atlasSelect').value;
-    if (newAtlas !== currentAtlas) {
-        currentAtlas = newAtlas;
-        window.currentAtlas = currentAtlas;
-        console.log('Atlas changed to:', currentAtlas);
+function init() {
+    setupScene();
+    state.cameraControls = setupControls();
+    setupEventListeners();
+    setupCollapsibleSections();
+    initializeDataProcessing();
 
-        // Reset NAVR data when atlas changes
-        navrData = {};
-        navrDataLoaded = false;
-        isThresholded = false;
-        document.getElementById('toggleThresholdBtn').disabled = true;
-        document.getElementById('toggleThresholdBtn').textContent = 'Apply Threshold';
-        document.getElementById('toggleThresholdBtn').style.background = 'linear-gradient(45deg, #4fc3f7, #29b6f6)';
-        document.getElementById('thresholdStatus').textContent = 'No NAVR data loaded';
+    setTimeout(() => {
+        setupInitialState();
+    }, 100);
 
-        // Restore original data if thresholding was applied
-        if (Object.keys(originalData).length > 0) {
-            currentData = {};
-            Object.keys(originalData).forEach(structure => {
-                currentData[structure] = { ...originalData[structure] };
-            });
-            updateMeshUserData();
-            updateStatistics();
-            updateBrainVisualization();
-        }
-
-        if (Object.keys(currentData).length > 0) {
-            loadBrainMeshes();
-        }
-    }
+    updateColorbar();
+    showInitialMessage();
+    animate();
 }
 
-// This function is now handled by gallery-manager.js
-// Keeping a stub here for backward compatibility
-function handleMetricChange() {
-    console.log('handleMetricChange called - delegating to onMetricUploadChange');
-    if (typeof onMetricUploadChange === 'function') {
-        onMetricUploadChange();
-    } else {
-        console.warn('onMetricUploadChange function not available');
-    }
-}
-
-async function showGithubInstructions() {
-    try {
-        const response = await fetch('instructions.txt');
-        const text = await response.text();
-        alert(text);
-    } catch (error) {
-        alert('Could not load instructions. Please check the console for details.');
-        console.error('Error loading instructions:', error);
-    }
-}
-
-// Initialize colorbar on load - safely
-function initializeColorbar() {
-    if (typeof updateColorbar === 'function') {
-        updateColorbar();
-    } else {
-        console.log('updateColorbar function not available yet');
-    }
-}
-
-// Start the application only after DOM is fully loaded
 function startApplication() {
     if (document.readyState === 'loading') {
-        console.log('DOM still loading, waiting for DOMContentLoaded...');
-        document.addEventListener('DOMContentLoaded', () => {
-            console.log('DOMContentLoaded fired, initializing app...');
-            initializeColorbar();
-            init();
-        });
+        document.addEventListener('DOMContentLoaded', init);
     } else {
-        console.log('DOM already loaded, initializing app immediately...');
-        initializeColorbar();
         init();
     }
 }
 
-// Start the application
 startApplication();
 
-// Cleanup on page unload
 window.addEventListener('beforeunload', () => {
-    if (window.cameraControls) {
-        window.cameraControls.dispose();
+    if (state.cameraControls) {
+        state.cameraControls.dispose();
     }
 });

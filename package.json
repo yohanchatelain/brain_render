@@ -1,0 +1,13 @@
+{
+  "name": "brain_render",
+  "private": true,
+  "type": "module",
+  "description": "Brain Cohen's d / NPVR visualizer - static site, dev-only test tooling.",
+  "scripts": {
+    "test": "node --test test/unit/",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0"
+  }
+}

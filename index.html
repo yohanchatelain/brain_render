@@ -11,79 +11,84 @@
 </head>
 
 <body>
+    <button id="sidebarToggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar"
+        aria-label="Toggle sidebar">
+        <span aria-hidden="true">☰</span>
+    </button>
+
     <div id="container">
         <div id="sidebar">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h2 style="color: #4fc3f7; flex: 1; text-align: center; margin: 0; font-size: 18px;">Brain Cohen's d
-                    Visualizer</h2>
-                <button id="themeToggle" onclick="toggleTheme()" class="theme-toggle">🌙</button>
+            <div class="sidebar-header">
+                <h2 class="app-title">Brain Cohen's d Visualizer</h2>
+                <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark/light theme">
+                    <span aria-hidden="true">🌙</span>
+                </button>
             </div>
 
             <div class="note">
                 <strong>Instruction:</strong>
-                Browse the gallery or upload a CSV with columns "Structure" and "Cohen_d".
-
+                Browse the gallery or upload a CSV with columns "Structure" and an effect-size/statistic
+                column (Cohen's d, t, F, or partial correlation).
             </div>
 
-
-
             <div class="section">
-                <h3>🎨 Gallery</h3>
-                <div style="margin-bottom: 10px; display: flex; gap: 5px; flex-wrap: nowrap;">
-                    <button id="loadGalleryBtn" onclick="loadGallery()">Browse</button>
-                    <button id="randomExampleBtn" onclick="loadRandomExample()"
-                        style="display: none; font-size: 20px;">🎲</button>
-                    <button id="refreshGalleryBtn" onclick="refreshGallery()"
-                        style="display: none; font-size: 20px;">↺</button>
+                <h3><span aria-hidden="true">🎨</span> Gallery</h3>
+                <div class="button-row">
+                    <button id="loadGalleryBtn" type="button">Browse</button>
+                    <button id="randomExampleBtn" type="button" class="icon-btn hidden"
+                        aria-label="Load random example">🎲</button>
+                    <button id="refreshGalleryBtn" type="button" class="icon-btn hidden"
+                        aria-label="Refresh gallery">↺</button>
                 </div>
 
-                <div id="galleryContainer" style="display: none;">
-                    <select id="paperSelect" onchange="onPaperChange()">
+                <div id="galleryContainer" class="hidden">
+                    <label class="visually-hidden" for="paperSelect">Paper</label>
+                    <select id="paperSelect">
                         <option value="">Select a paper...</option>
                     </select>
 
-                    <select id="diseaseSelect" onchange="onDiseaseChange()" style="display: none;">
+                    <label class="visually-hidden" for="diseaseSelect">Disease</label>
+                    <select id="diseaseSelect" class="hidden">
                         <option value="">Select disease...</option>
                     </select>
 
-                    <select id="metricSelect" onchange="onMetricChange()" style="display: none;">
+                    <label class="visually-hidden" for="metricSelect">Metric</label>
+                    <select id="metricSelect" class="hidden">
                         <option value="">Select metric...</option>
                     </select>
 
-                    <select id="subgroupSelect" onchange="onSubgroupChange()" style="display: none;">
+                    <label class="visually-hidden" for="subgroupSelect">Subgroup</label>
+                    <select id="subgroupSelect" class="hidden">
                         <option value="">Select subgroup...</option>
                     </select>
 
-                    <div id="paperInfo" class="paper-info" style="display: none;">
+                    <div id="paperInfo" class="paper-info hidden">
                         <h4 id="paperTitle" class="paper-title"></h4>
                         <div id="paperDetails" class="paper-details"></div>
-                        <a id="paperUrl" href="#" target="_blank" class="paper-url">View Article</a>
+                        <a id="paperUrl" href="#" target="_blank" rel="noopener" class="paper-url">View Article</a>
                     </div>
 
-                    <button id="loadDatasetBtn" onclick="loadSelectedDataset()"
-                        style="display: none; margin-top: 10px;">Load Dataset</button>
+                    <button id="loadDatasetBtn" type="button" class="hidden load-dataset-btn">Load Dataset</button>
                 </div>
 
-                <div id="galleryStatus" class="gallery-status">
+                <div id="galleryStatus" class="gallery-status" role="status" aria-live="polite">
                     Click "Browse Gallery" to explore available datasets
                 </div>
             </div>
 
             <div class="section">
-                <h3>📁 Data Upload</h3>
+                <h3><span aria-hidden="true">📁</span> Data Upload</h3>
 
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 5px; font-size: 12px; font-weight: bold;">Brain
-                        View:</label>
+                <div class="field">
+                    <label class="field-label">Brain View:</label>
                     <div class="button-group">
-                        <button id="corticalBtn" class="active">Cortical</button>
-                        <button id="subcorticalBtn">Subcortical</button>
+                        <button id="corticalBtn" type="button" class="active" aria-pressed="true">Cortical</button>
+                        <button id="subcorticalBtn" type="button" aria-pressed="false">Subcortical</button>
                     </div>
                 </div>
 
-                <div style="margin-bottom: 15px;">
-                    <label
-                        style="display: block; margin-bottom: 5px; font-size: 12px; font-weight: bold;">Atlas:</label>
+                <div class="field">
+                    <label class="field-label" for="atlasSelect">Atlas:</label>
                     <select id="atlasSelect">
                         <option value="desikan">Desikan-Killiany Atlas</option>
                         <option value="destrieux">Destrieux Atlas</option>
@@ -91,10 +96,9 @@
                     </select>
                 </div>
 
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 5px; font-size: 12px; font-weight: bold;">Metric (for
-                        NAVR thresholding):</label>
-                    <select id="metricSelectUpload" onchange="onMetricUploadChange()">
+                <div class="field">
+                    <label class="field-label" for="metricSelectUpload">Metric (for NPVR thresholding):</label>
+                    <select id="metricSelectUpload">
                         <option value="">Select a metric...</option>
                         <option value="thickness">Cortical Thickness</option>
                         <option value="area">Surface Area</option>
@@ -102,68 +106,68 @@
                     </select>
                 </div>
 
-                <div style="margin-bottom: 10px;">
+                <div class="field">
+                    <label class="visually-hidden" for="csvFile">Upload CSV file</label>
                     <input type="file" id="csvFile" accept=".csv" disabled />
-                    <div id="uploadWarning" style="margin-top: 5px; font-size: 12px; color: #ff6b6b;">
+                    <div id="uploadWarning" class="upload-warning">
                         Please select a metric to enable file upload
                     </div>
                 </div>
 
-                <div style="margin-top: 10px; font-size: 12px; opacity: 0.7;">
-                    Expected format: CSV with "Structure" and "Cohen_d" columns
+                <div id="statisticTypeIndicator" class="statistic-type-indicator" role="status"></div>
+
+                <div class="field-hint">
+                    Expected format: CSV with "Structure", an effect-size/statistic column
+                    (Cohen_d, d_icv, t, F, or partial_r), and "population_size".
                 </div>
             </div>
 
-
             <div class="section">
-                <h3>🎨 Color Mapping</h3>
-                <div id="colorbar"></div>
+                <h3><span aria-hidden="true">🎨</span> Color Mapping</h3>
+                <div id="colorbar" role="img" aria-label="Color scale from blue (negative) to red (positive)"></div>
                 <div class="colorbar-label">
                     <span id="minLabel">-2.0</span>
-                    <span>Cohen's d</span>
+                    <span id="colorbarValueLabel">Cohen's d</span>
                     <span id="maxLabel">2.0</span>
                 </div>
 
                 <div class="range-controls">
-                    <label>Min:</label>
+                    <label for="minRange">Min:</label>
                     <input type="number" id="minRange" value="-2.0" step="0.1" />
-                    <label>Max:</label>
+                    <label for="maxRange">Max:</label>
                     <input type="number" id="maxRange" value="2.0" step="0.1" />
                 </div>
 
-                <div class="button-group" style="display: flex; gap: 5px; flex-wrap: nowrap;">
-                    <button onclick="updateColorMapping()">Update Range</button>
-                    <button onclick="autoRange()">Auto Range</button>
+                <div class="button-row">
+                    <button id="updateRangeBtn" type="button">Update Range</button>
+                    <button id="autoRangeBtn" type="button">Auto Range</button>
                 </div>
             </div>
 
             <div class="section">
-                <h3>🌈 Scene Colors</h3>
-                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                    <div style="flex: 1;">
-                        <label style="display: block; margin-bottom: 5px; font-size: 12px;">Thresholded Regions</label>
-                        <input type="color" id="thresholdedColorPicker" value="#333333"
-                            onchange="updateThresholdedColor()">
+                <h3><span aria-hidden="true">🌈</span> Scene Colors</h3>
+                <div class="color-picker-row">
+                    <div class="color-picker-field">
+                        <label for="thresholdedColorPicker">Thresholded Regions</label>
+                        <input type="color" id="thresholdedColorPicker" value="#333333">
                     </div>
 
-                    <div style="flex: 1;">
-                        <label style="display: block; margin-bottom: 5px; font-size: 12px;">Scene Background</label>
-                        <input type="color" id="backgroundColorPicker" value="#1a1a2e"
-                            onchange="updateBackgroundColor()">
+                    <div class="color-picker-field">
+                        <label for="backgroundColorPicker">Scene Background</label>
+                        <input type="color" id="backgroundColorPicker" value="#1a1a2e">
                     </div>
                 </div>
 
-                <button onclick="resetSceneColors()" style="width: 100%; margin-top: 5px;">Reset to Default</button>
+                <button id="resetColorsBtn" type="button" class="full-width-btn">Reset to Default</button>
             </div>
 
-
             <div class="section">
-                <h3>🎮 Camera Controls</h3>
+                <h3><span aria-hidden="true">🎮</span> Camera Controls</h3>
                 <div class="button-group">
-                    <button id="orbitBtn" class="control-btn active">Orbit</button>
-                    <button id="trackballBtn" class="control-btn">Trackball</button>
-                    <button id="flyBtn" class="control-btn">Fly</button>
-                    <button id="mapBtn" class="control-btn">Map</button>
+                    <button id="orbitBtn" type="button" class="control-btn active" aria-pressed="true">Orbit</button>
+                    <button id="trackballBtn" type="button" class="control-btn" aria-pressed="false">Trackball</button>
+                    <button id="flyBtn" type="button" class="control-btn" aria-pressed="false">Fly</button>
+                    <button id="mapBtn" type="button" class="control-btn" aria-pressed="false">Map</button>
                 </div>
 
                 <div id="controlInfo" class="control-info">
@@ -184,8 +188,8 @@
                         <input type="checkbox" id="autoRotateCheck">
                         Auto Rotate
                     </label>
-                    <div class="range-controls" style="margin-top: 10px;">
-                        <label>Speed:</label>
+                    <div class="range-controls">
+                        <label for="speedSlider">Speed:</label>
                         <input type="range" id="speedSlider" min="0.1" max="3" step="0.1" value="1">
                         <span id="speedValue">1.0</span>
                     </div>
@@ -193,18 +197,16 @@
             </div>
 
             <div class="section">
-                <h3>⚙️ Display Options</h3>
+                <h3><span aria-hidden="true">⚙️</span> Display Options</h3>
                 <div class="button-group">
-                    <button onclick="toggleWireframe()">Wireframe</button>
-                    <button onclick="resetView()">Reset View</button>
-                    <button onclick="toggleInfo()" style="display: block;">Hide Info</button>
-                    <button onclick="debugMeshes()">Debug Meshes</button>
+                    <button id="wireframeBtn" type="button">Wireframe</button>
+                    <button id="resetViewBtn" type="button">Reset View</button>
+                    <button id="toggleInfoBtn" type="button">Hide Info</button>
+                    <button id="debugMeshesBtn" type="button">Debug Meshes</button>
                 </div>
 
-                <div style="margin-top: 15px;">
-                    <div style="font-size: 11px; opacity: 0.7;">
-                        Requires Brain for Blender mesh files in /meshes/ folder
-                    </div>
+                <div class="field-hint">
+                    Requires Brain for Blender mesh files in /meshes/ folder
                 </div>
             </div>
         </div>
@@ -212,45 +214,42 @@
         <div id="canvas-container">
             <div id="loading">Loading brain data...</div>
 
-            <!-- Interaction Guide Panel -->
             <div id="interaction-panel" class="interaction-panel">
                 <h4>Interaction Guide</h4>
-                <ul style="margin: 10px 0; padding-left: 20px;">
+                <ul>
                     <li>Mouse drag: Rotate view</li>
                     <li>Scroll: Zoom in/out</li>
                     <li>Click structure: Show details</li>
                 </ul>
             </div>
 
-            <!-- Region Info Panel -->
             <div id="region-info-panel" class="region-info-panel">
                 <h4>Region Info</h4>
                 <div id="structure-info">
-                    <p style="margin: 10px 0; color: #888; font-style: italic;">Click on a brain region to view details
-                    </p>
+                    <p class="structure-info-placeholder">Click on a brain region to view details</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Bottom Bar for Threshold and Statistics -->
     <div id="bottom-bar">
         <div class="bottom-section">
-            <h4>📏 NAVR Thresholding</h4>
+            <h4><span aria-hidden="true">📏</span> NPVR Thresholding</h4>
             <div class="bottom-controls">
-                <button id="loadNavrBtn" onclick="loadNavrData()">Load NAVR Data</button>
-                <button id="toggleThresholdBtn" onclick="toggleThresholding()" disabled>Apply Threshold</button>
-                <button id="exportDataBtn" onclick="exportThresholdedData()" disabled>📄 Export Data</button>
+                <button id="loadNavrBtn" type="button">Load NPVR Data</button>
+                <button id="toggleThresholdBtn" type="button" disabled>Apply Threshold</button>
+                <button id="exportDataBtn" type="button" disabled><span aria-hidden="true">📄</span> Export Data</button>
                 <label class="checkbox-label">
-                    <input type="checkbox" id="showThresholdedCheck" onchange="toggleShowThresholded()">
+                    <input type="checkbox" id="showThresholdedCheck">
                     Show Thresholded Regions
                 </label>
             </div>
-            <div id="thresholdStatus">No NAVR data loaded</div>
+            <div id="thresholdStatus" role="status">No NPVR data loaded</div>
+            <div id="thresholdWarning" class="threshold-warning" role="alert" hidden></div>
         </div>
 
         <div class="bottom-section">
-            <h4>📊 Data Statistics</h4>
+            <h4><span aria-hidden="true">📊</span> Data Statistics</h4>
             <div class="stats-horizontal">
                 <div class="stat-item">
                     <div class="stat-number" id="validCount">0</div>
@@ -266,13 +265,11 @@
                 </div>
                 <div class="stat-item">
                     <div class="stat-number" id="meanCohen">0.00</div>
-                    <div class="stat-label">Mean Cohen's d</div>
+                    <div class="stat-label">Mean value</div>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- <a href="#" class="github-link" onclick="showGithubInstructions()">📁 GitHub Setup Guide</a> -->
 
     <!-- Include required libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -280,18 +277,23 @@
     <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="https://unpkg.com/three@0.128.0/examples/js/controls/TrackballControls.js"></script>
     <script src="https://unpkg.com/three@0.128.0/examples/js/controls/FlyControls.js"></script>
-    <!-- <script src="https://unpkg.com/three@0.128.0/examples/js/controls/MapControls.js"></script> -->
     <script src="https://unpkg.com/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 
-    <!-- Modular JavaScript files -->
+    <!-- CDN loader utility (injects OBJLoader/PLYLoader) - plain script, not a module -->
     <script src="js/loaders.js"></script>
-    <script src="js/atlas-definitions.js"></script>
-    <script src="js/gallery-manager.js"></script>
-    <script src="js/camera-controls.js"></script>
-    <script src="js/data-processing.js"></script>
-    <script src="js/scene-renderer.js"></script>
-    <script src="js/mesh-loader.js"></script>
-    <script src="js/main-app.js"></script>
+
+    <!-- Application entry point (ES module - resolves the rest of js/*.js via imports) -->
+    <script type="module" src="js/main-app.js"></script>
+
+    <script>
+        // Sidebar drawer toggle for narrow viewports (see style.css responsive rules)
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            const toggleBtn = document.getElementById('sidebarToggle');
+            const isOpen = sidebar.classList.toggle('sidebar-open');
+            toggleBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+    </script>
 
 </body>
 

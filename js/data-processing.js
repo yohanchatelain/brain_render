@@ -1,45 +1,42 @@
 /**
  * Data Processing Module
- * 
+ *
  * Handles all data-related operations including:
- * - CSV data parsing and normalization
- * - Structure name mapping between different naming conventions
- * - NAVR data loading and thresholding
+ * - CSV data parsing and normalization (multi-statistic: Cohen's d, t, F, partial r)
+ * - NPVR/NAVR reference data loading
+ * - Noise-floor thresholding (per-statistic, using the uploaded/gallery
+ *   dataset's own population_size - see js/formulas.js for the formulas)
  * - Data export functionality (CSV/JSON)
- * - Statistical calculations
- * 
- * @author Brain Render Team
- * @version 1.0.0
+ * - Statistical aggregation for the UI stat tiles
  */
 
-// =============================================================================
-// STATE MANAGEMENT
-// =============================================================================
+import { state } from './app-state.js';
+import { brainAtlases } from './atlas-definitions.js';
+import {
+    STATISTIC_TYPES,
+    STATISTIC_LABELS,
+    STATISTIC_COLUMNS,
+    detectStatisticType,
+    extractStatisticValue,
+    normalizeStructureName,
+    getHemisphere,
+    getStructureType,
+    computeThreshold,
+    aggregateStatistics,
+    selectRawPValue,
+} from './formulas.js';
+import { createLogger, getElement, updateElementText, showError } from './ui-utils.js';
+import { autoRange, updateBrainVisualization } from './scene-renderer.js';
+import { loadBrainMeshes } from './mesh-loader.js';
 
-/** @type {Object.<string, Object>} Current dataset with potentially thresholded values */
-let currentData = {};
-
-/** @type {Object.<string, Object>} Original dataset before any thresholding */
-let originalData = {};
-
-/** @type {Object.<string, Object>} NAVR threshold data */
-let navrData = {};
-
-/** @type {boolean} Whether NAVR thresholding is currently applied */
-let isThresholded = false;
-
-/** @type {boolean} Whether NAVR data has been loaded */
-let navrDataLoaded = false;
+const logDebug = createLogger('DATA');
 
 // =============================================================================
 // CONSTANTS
 // =============================================================================
 
-/** Data processing configuration */
 const DATA_CONFIG = {
-    COHEN_D_COLUMNS: ['Cohen_d', 'd_icv', 'Cohen_d_thresholded', 'd_icv_thresholded'],
     NAVR_AUTO_LOAD_DELAY: 500, // milliseconds
-    EXPORT_TIMESTAMP_FORMAT: 'YYYY-MM-DD',
 
     SELECTORS: {
         METRIC_UPLOAD: 'metricSelectUpload',
@@ -47,66 +44,22 @@ const DATA_CONFIG = {
         TOGGLE_THRESHOLD_BTN: 'toggleThresholdBtn',
         EXPORT_DATA_BTN: 'exportDataBtn',
         THRESHOLD_STATUS: 'thresholdStatus',
-        LOADING: 'loading'
+        THRESHOLD_WARNING: 'thresholdWarning',
+        LOADING: 'loading',
+        STATISTIC_TYPE_INDICATOR: 'statisticTypeIndicator',
+        COLORBAR_VALUE_LABEL: 'colorbarValueLabel',
     },
 
     STATISTICS: {
         VALID_COUNT: 'validCount',
         NAN_COUNT: 'nanCount',
         TOTAL_COUNT: 'totalCount',
-        MEAN_COHEN: 'meanCohen'
-    }
+        MEAN_COHEN: 'meanCohen',
+    },
 };
 
-// =============================================================================
-// UTILITY FUNCTIONS
-// =============================================================================
-
-/**
- * Logs debug messages with consistent formatting
- * @param {string} message - The debug message
- * @param {*} data - Optional data to log
- */
-function logDebug(message, data = null) {
-    if (data !== null) {
-        console.debug(`[DATA] ${message}`, data);
-    } else {
-        console.debug(`[DATA] ${message}`);
-    }
-}
-
-/**
- * Gets DOM element by ID with error handling
- * @param {string} id - Element ID
- * @returns {HTMLElement|null} The element or null if not found
- */
-function getDataElement(id) {
-    const element = document.getElementById(id);
-    if (!element) {
-        console.warn(`[DATA] Element not found: ${id}`);
-    }
-    return element;
-}
-
-/**
- * Updates text content of an element safely
- * @param {string} elementId - ID of the element to update
- * @param {string} text - Text content to set
- */
-function updateElementText(elementId, text) {
-    const element = getDataElement(elementId);
-    if (element) {
-        element.textContent = text;
-    }
-}
-
-/**
- * Validates that required data exists before operations
- * @param {string} operation - Name of the operation being performed
- * @returns {boolean} True if data exists, false otherwise
- */
 function validateDataExists(operation) {
-    if (Object.keys(currentData).length === 0) {
+    if (Object.keys(state.currentData).length === 0) {
         logDebug(`${operation} failed: No data loaded`);
         return false;
     }
@@ -114,220 +67,68 @@ function validateDataExists(operation) {
 }
 
 // =============================================================================
-// STRUCTURE NAME NORMALIZATION
-// =============================================================================
-
-/**
- * Normalizes brain structure names from various conventions to standardized format
- * Handles mappings between ENIGMA, FreeSurfer, and other naming conventions
- * 
- * @param {string} structure - Original structure name
- * @returns {string} Normalized structure name
- */
-function normalizeStructureName(structure) {
-    if (!structure || typeof structure !== 'string') {
-        console.warn('[DATA] Invalid structure name provided:', structure);
-        return structure;
-    }
-
-    // Comprehensive mapping from various naming conventions to standardized names
-    const structureMapping = {
-        // Cortical structures - L_ to lh_ and R_ to rh_ prefixes
-        'L_bankssts': 'lh_bankssts',
-        'R_bankssts': 'rh_bankssts',
-        'L_caudalanteriorcingulate': 'lh_caudalanteriorcingulate',
-        'R_caudalanteriorcingulate': 'rh_caudalanteriorcingulate',
-        'L_caudalmiddlefrontal': 'lh_caudalmiddlefrontal',
-        'R_caudalmiddlefrontal': 'rh_caudalmiddlefrontal',
-        'L_cuneus': 'lh_cuneus',
-        'R_cuneus': 'rh_cuneus',
-        'L_entorhinal': 'lh_entorhinal',
-        'R_entorhinal': 'rh_entorhinal',
-        'L_fusiform': 'lh_fusiform',
-        'R_fusiform': 'rh_fusiform',
-        'L_inferiorparietal': 'lh_inferiorparietal',
-        'R_inferiorparietal': 'rh_inferiorparietal',
-        'L_inferiortemporal': 'lh_inferiortemporal',
-        'R_inferiortemporal': 'rh_inferiortemporal',
-        'L_isthmuscingulate': 'lh_isthmuscingulate',
-        'R_isthmuscingulate': 'rh_isthmuscingulate',
-        'L_lateraloccipital': 'lh_lateraloccipital',
-        'R_lateraloccipital': 'rh_lateraloccipital',
-        'L_lateralorbitofrontal': 'lh_lateralorbitofrontal',
-        'R_lateralorbitofrontal': 'rh_lateralorbitofrontal',
-        'L_lingual': 'lh_lingual',
-        'R_lingual': 'rh_lingual',
-        'L_medialorbitofrontal': 'lh_medialorbitofrontal',
-        'R_medialorbitofrontal': 'rh_medialorbitofrontal',
-        'L_middletemporal': 'lh_middletemporal',
-        'R_middletemporal': 'rh_middletemporal',
-        'L_parahippocampal': 'lh_parahippocampal',
-        'R_parahippocampal': 'rh_parahippocampal',
-        'L_paracentral': 'lh_paracentral',
-        'R_paracentral': 'rh_paracentral',
-        'L_parsopercularis': 'lh_parsopercularis',
-        'R_parsopercularis': 'rh_parsopercularis',
-        'L_parsorbitalis': 'lh_parsorbitalis',
-        'R_parsorbitalis': 'rh_parsorbitalis',
-        'L_parstriangularis': 'lh_parstriangularis',
-        'R_parstriangularis': 'rh_parstriangularis',
-        'L_pericalcarine': 'lh_pericalcarine',
-        'R_pericalcarine': 'rh_pericalcarine',
-        'L_postcentral': 'lh_postcentral',
-        'R_postcentral': 'rh_postcentral',
-        'L_posteriorcingulate': 'lh_posteriorcingulate',
-        'R_posteriorcingulate': 'rh_posteriorcingulate',
-        'L_precentral': 'lh_precentral',
-        'R_precentral': 'rh_precentral',
-        'L_precuneus': 'lh_precuneus',
-        'R_precuneus': 'rh_precuneus',
-        'L_rostralanteriorcingulate': 'lh_rostralanteriorcingulate',
-        'R_rostralanteriorcingulate': 'rh_rostralanteriorcingulate',
-        'L_rostralmiddlefrontal': 'lh_rostralmiddlefrontal',
-        'R_rostralmiddlefrontal': 'rh_rostralmiddlefrontal',
-        'L_superiorfrontal': 'lh_superiorfrontal',
-        'R_superiorfrontal': 'rh_superiorfrontal',
-        'L_superiorparietal': 'lh_superiorparietal',
-        'R_superiorparietal': 'rh_superiorparietal',
-        'L_superiortemporal': 'lh_superiortemporal',
-        'R_superiortemporal': 'rh_superiortemporal',
-        'L_supramarginal': 'lh_supramarginal',
-        'R_supramarginal': 'rh_supramarginal',
-        'L_frontalpole': 'lh_frontalpole',
-        'R_frontalpole': 'rh_frontalpole',
-        'L_temporalpole': 'lh_temporalpole',
-        'R_temporalpole': 'rh_temporalpole',
-        'L_transversetemporal': 'lh_transversetemporal',
-        'R_transversetemporal': 'rh_transversetemporal',
-        'L_insula': 'lh_insula',
-        'R_insula': 'rh_insula',
-
-        // Subcortical structures - ENIGMA format to FreeSurfer format
-        'Laccumb': 'Left-Accumbens-area',
-        'Raccumb': 'Right-Accumbens-area',
-        'Lamyg': 'Left-Amygdala',
-        'Ramyg': 'Right-Amygdala',
-        'Lcaud': 'Left-Caudate',
-        'Rcaud': 'Right-Caudate',
-        'Lhippo': 'Left-Hippocampus',
-        'Rhippo': 'Right-Hippocampus',
-        'Lpal': 'Left-Pallidum',
-        'Rpal': 'Right-Pallidum',
-        'Lput': 'Left-Putamen',
-        'Rput': 'Right-Putamen',
-        'Lthal': 'Left-Thalamus',
-        'Rthal': 'Right-Thalamus',
-        'LLatVent': 'Left-Lateral-Ventricle',
-        'RLatVent': 'Right-Lateral-Ventricle'
-    };
-
-    // Check direct mapping first
-    if (structureMapping[structure]) {
-        return structureMapping[structure];
-    }
-
-    // Apply general transformation rules
-    if (structure.startsWith('L_')) {
-        return structure.replace('L_', 'lh_');
-    } else if (structure.startsWith('R_')) {
-        return structure.replace('R_', 'rh_');
-    }
-
-    // Return original if no transformation needed
-    return structure;
-}
-
-/**
- * Determines hemisphere from structure name
- * @param {string} structure - Structure name
- * @returns {string} 'left', 'right', or 'unknown'
- */
-function getHemisphere(structure) {
-    if (structure.startsWith('lh_') || structure.includes('Left-') || structure.startsWith('L_')) {
-        return 'left';
-    } else if (structure.startsWith('rh_') || structure.includes('Right-') || structure.startsWith('R_')) {
-        return 'right';
-    }
-    return 'unknown';
-}
-
-/**
- * Determines structure type based on atlas definitions
- * @param {string} structure - Normalized structure name
- * @returns {string} 'cortical' or 'subcortical'
- */
-function getStructureType(structure) {
-    if (!window.brainAtlases || !currentAtlas) {
-        logDebug('Atlas definitions not available, defaulting to cortical');
-        return 'cortical';
-    }
-
-    const atlas = window.brainAtlases[currentAtlas];
-    if (atlas && atlas.subcortical && atlas.subcortical.includes(structure)) {
-        logDebug(`Structure ${structure} classified as subcortical`);
-        return 'subcortical';
-    }
-
-    logDebug(`Structure ${structure} classified as cortical`);
-    return 'cortical';
-}
-
-// =============================================================================
 // CSV DATA PROCESSING
 // =============================================================================
 
 /**
- * Extracts Cohen's d value from a data row using various column name conventions
- * @param {Object} row - CSV data row
- * @returns {number|null} Cohen's d value or null if not found
- */
-function extractCohenD(row) {
-    for (const columnName of DATA_CONFIG.COHEN_D_COLUMNS) {
-        if (row.hasOwnProperty(columnName)) {
-            return row[columnName];
-        }
-    }
-    return null;
-}
-
-/**
- * Processes CSV data and normalizes it for visualization
+ * Processes CSV data and normalizes it for visualization.
  * @param {Array<Object>} data - Parsed CSV data array
+ * @param {{statisticType?: string}} [options] - explicit statistic-type
+ *   override, supplied by the gallery layer from a dataset's description
+ *   JSON. Falls back to column-sniffing when omitted (always the case for
+ *   user-uploaded CSVs).
  */
-function processCsvData(data) {
+export function processCsvData(data, options = {}) {
     logDebug('Processing CSV data', { rowCount: data.length });
 
     if (!Array.isArray(data) || data.length === 0) {
         console.error('[DATA] Invalid or empty CSV data provided');
-        alert('No valid data found in CSV file');
+        showError('No valid data found in CSV file.');
         return;
     }
 
-    // Reset data containers
-    currentData = {};
-    originalData = {};
+    const columnNames = Object.keys(data[0] || {});
+    const statisticType = options.statisticType || detectStatisticType(columnNames);
+
+    if (!statisticType) {
+        const supported = Object.values(STATISTIC_COLUMNS).flat().join(', ');
+        showError(
+            `No recognized effect-size/statistic column found in this CSV. ` +
+            `Supported columns: ${supported}.`
+        );
+        return;
+    }
+
+    state.currentData = {};
+    state.originalData = {};
+    state.currentStatisticType = statisticType;
 
     let processedCount = 0;
     let skippedCount = 0;
+    let missingPopulationSizeCount = 0;
+    let matchedColumn = null;
 
     data.forEach((row, index) => {
         try {
-            // Validate required fields
             if (!row.Structure) {
                 logDebug(`Row ${index + 1}: Missing Structure field`, row);
                 skippedCount++;
                 return;
             }
 
-            const cohenD = extractCohenD(row);
-            if (cohenD === null) {
-                logDebug(`Row ${index + 1}: No Cohen's d column found`, row);
+            const value = extractStatisticValue(row, statisticType);
+            if (value === null) {
+                logDebug(`Row ${index + 1}: No ${statisticType} column found`, row);
                 skippedCount++;
                 return;
             }
+            if (!matchedColumn) {
+                matchedColumn = STATISTIC_COLUMNS[statisticType].find((c) =>
+                    Object.prototype.hasOwnProperty.call(row, c)
+                );
+            }
 
-            // Normalize structure name
-            const originalStructure = row.Structure.trim();
+            const originalStructure = String(row.Structure).trim();
             const normalizedStructure = normalizeStructureName(originalStructure);
 
             if (!normalizedStructure) {
@@ -336,23 +137,28 @@ function processCsvData(data) {
                 return;
             }
 
-            // Create structure data object
+            const populationSize = parseInt(row.population_size) || null;
+            if (!populationSize) missingPopulationSizeCount++;
+
             const structureData = {
-                cohen_d: cohenD,
+                cohen_d: value,
+                statistic_type: statisticType,
                 hemisphere: getHemisphere(normalizedStructure),
-                type: getStructureType(normalizedStructure),
+                type: getStructureType(normalizedStructure, brainAtlases, state.currentAtlas),
                 originalName: originalStructure,
-                population_size: parseInt(row.population_size) || null,
+                population_size: populationSize,
                 n_patients: parseInt(row.n_patients) || null,
-                n_controls: parseInt(row.n_controls) || null
+                n_controls: parseInt(row.n_controls) || null,
+                df: parseInt(row.df) || null,
+                df2: parseInt(row.df2 ?? row.df_residual ?? row.residual_df) || null,
+                k_covariates: parseInt(row.k ?? row.n_covariates) || null,
+                p_value: selectRawPValue(row),
             };
 
-            // Store in both current and original data
-            currentData[normalizedStructure] = structureData;
-            originalData[normalizedStructure] = { ...structureData };
+            state.currentData[normalizedStructure] = structureData;
+            state.originalData[normalizedStructure] = { ...structureData };
 
             processedCount++;
-
         } catch (error) {
             console.error(`[DATA] Error processing row ${index + 1}:`, error, row);
             skippedCount++;
@@ -361,66 +167,85 @@ function processCsvData(data) {
 
     logDebug(`CSV processing complete: ${processedCount} processed, ${skippedCount} skipped`);
 
-    // Reset thresholding state
     resetThresholdingState();
-
-    // Update UI and load meshes
     updateStatistics();
+    updateStatisticTypeIndicator(statisticType, matchedColumn);
 
-    if (typeof autoRange === 'function') {
-        autoRange();
+    if (processedCount > 0 && missingPopulationSizeCount === processedCount) {
+        showThresholdWarning(
+            'This dataset has no "population_size" column - thresholding cannot be computed ' +
+            'until one is added (see the upload instructions).'
+        );
+    } else {
+        hideThresholdWarning();
     }
 
-    if (typeof loadBrainMeshes === 'function') {
-        loadBrainMeshes();
-    }
+    autoRange();
+    loadBrainMeshes();
 
-    // Enable export functionality
     enableDataExport();
-
-    // Auto-load NAVR data if metric is selected
     scheduleNavrAutoLoad();
 }
 
-/**
- * Resets thresholding state when new data is loaded
- */
-function resetThresholdingState() {
-    isThresholded = false;
-    navrDataLoaded = false;
-    navrData = {};
+function updateStatisticTypeIndicator(statisticType, matchedColumn) {
+    const label = STATISTIC_LABELS[statisticType] || 'Unknown';
+    const indicator = getElement(DATA_CONFIG.SELECTORS.STATISTIC_TYPE_INDICATOR, 'DATA');
+    if (indicator) {
+        indicator.textContent = matchedColumn
+            ? `Detected: ${label} (column: ${matchedColumn})`
+            : `Detected: ${label}`;
+    }
+    const colorbarLabel = getElement(DATA_CONFIG.SELECTORS.COLORBAR_VALUE_LABEL, 'DATA');
+    if (colorbarLabel) {
+        colorbarLabel.textContent = label;
+    }
+}
 
-    const toggleBtn = getDataElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN);
+function showThresholdWarning(message) {
+    const el = getElement(DATA_CONFIG.SELECTORS.THRESHOLD_WARNING, 'DATA');
+    if (el) {
+        el.textContent = message;
+        el.hidden = false;
+    }
+}
+
+function hideThresholdWarning() {
+    const el = getElement(DATA_CONFIG.SELECTORS.THRESHOLD_WARNING, 'DATA');
+    if (el) {
+        el.hidden = true;
+        el.textContent = '';
+    }
+}
+
+function resetThresholdingState() {
+    state.isThresholded = false;
+    state.navrDataLoaded = false;
+    state.navrData = {};
+
+    const toggleBtn = getElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN, 'DATA');
     if (toggleBtn) {
         toggleBtn.disabled = true;
         toggleBtn.textContent = 'Apply Threshold';
-        toggleBtn.style.background = 'linear-gradient(45deg, #4fc3f7, #29b6f6)';
+        toggleBtn.classList.remove('is-active-threshold');
     }
 
-    updateElementText(DATA_CONFIG.SELECTORS.THRESHOLD_STATUS, 'No NAVR data loaded');
+    updateElementText(DATA_CONFIG.SELECTORS.THRESHOLD_STATUS, 'No NPVR data loaded');
+    hideThresholdWarning();
 }
 
-/**
- * Enables data export functionality
- */
 function enableDataExport() {
-    const exportBtn = getDataElement(DATA_CONFIG.SELECTORS.EXPORT_DATA_BTN);
+    const exportBtn = getElement(DATA_CONFIG.SELECTORS.EXPORT_DATA_BTN, 'DATA');
     if (exportBtn) {
         exportBtn.disabled = false;
     }
 }
 
-/**
- * Schedules automatic NAVR data loading if conditions are met
- */
 function scheduleNavrAutoLoad() {
-    const metricSelect = getDataElement(DATA_CONFIG.SELECTORS.METRIC_UPLOAD);
+    const metricSelect = getElement(DATA_CONFIG.SELECTORS.METRIC_UPLOAD, 'DATA');
     if (metricSelect && metricSelect.value) {
-        logDebug('Scheduling auto-load of NAVR data');
+        logDebug('Scheduling auto-load of NPVR data');
         setTimeout(() => {
-            if (typeof loadNavrData === 'function') {
-                loadNavrData();
-            }
+            loadNavrData();
         }, DATA_CONFIG.NAVR_AUTO_LOAD_DELAY);
     }
 }
@@ -429,11 +254,7 @@ function scheduleNavrAutoLoad() {
 // FILE UPLOAD HANDLING
 // =============================================================================
 
-/**
- * Handles file upload events for CSV files
- * @param {Event} event - File input change event
- */
-function handleFileUpload(event) {
+export function handleFileUpload(event) {
     const file = event.target.files[0];
     if (!file) {
         logDebug('No file selected');
@@ -441,15 +262,16 @@ function handleFileUpload(event) {
     }
 
     if (!file.name.toLowerCase().endsWith('.csv')) {
-        alert('Please select a CSV file');
+        showError('Please select a CSV file.');
         return;
     }
 
     logDebug(`Processing uploaded file: ${file.name}`);
 
-    const loadingElement = getDataElement(DATA_CONFIG.SELECTORS.LOADING);
+    const loadingElement = getElement(DATA_CONFIG.SELECTORS.LOADING, 'DATA');
     if (loadingElement) {
         loadingElement.style.display = 'block';
+        loadingElement.textContent = 'Loading CSV...';
     }
 
     Papa.parse(file, {
@@ -461,7 +283,7 @@ function handleFileUpload(event) {
                 processCsvData(results.data);
             } catch (error) {
                 console.error('[DATA] Error processing CSV:', error);
-                alert('Error processing CSV file. Please check the format.');
+                showError('Error processing CSV file. Please check the format.');
             } finally {
                 if (loadingElement) {
                     loadingElement.style.display = 'none';
@@ -470,7 +292,7 @@ function handleFileUpload(event) {
         },
         error: function (error) {
             console.error('[DATA] CSV parsing error:', error);
-            alert('Error parsing CSV file. Please check the format.');
+            showError('Error parsing CSV file. Please check the format.');
             if (loadingElement) {
                 loadingElement.style.display = 'none';
             }
@@ -479,30 +301,27 @@ function handleFileUpload(event) {
 }
 
 // =============================================================================
-// NAVR DATA LOADING AND PROCESSING
+// NAVR/NPVR REFERENCE DATA LOADING
 // =============================================================================
 
-/**
- * Loads NAVR threshold data for the current dataset
- */
-async function loadNavrData() {
-    if (!validateDataExists('NAVR loading')) {
-        alert('Please upload CSV data first before loading NAVR data.');
+export async function loadNavrData() {
+    if (!validateDataExists('NPVR loading')) {
+        showError('Please upload CSV data first before loading NPVR data.');
         return;
     }
 
-    const selectedMetric = getDataElement(DATA_CONFIG.SELECTORS.METRIC_UPLOAD)?.value;
+    const selectedMetric = getElement(DATA_CONFIG.SELECTORS.METRIC_UPLOAD, 'DATA')?.value;
     if (!selectedMetric) {
-        alert('Please select a metric first.');
+        showError('Please select a metric first.');
         return;
     }
 
-    logDebug(`Loading NAVR data for metric: ${selectedMetric}`);
+    logDebug(`Loading NPVR data for metric: ${selectedMetric}`);
 
-    const loadingElement = getDataElement(DATA_CONFIG.SELECTORS.LOADING);
+    const loadingElement = getElement(DATA_CONFIG.SELECTORS.LOADING, 'DATA');
     if (loadingElement) {
         loadingElement.style.display = 'block';
-        loadingElement.textContent = 'Loading NAVR data...';
+        loadingElement.textContent = 'Loading NPVR data...';
     }
 
     try {
@@ -514,10 +333,9 @@ async function loadNavrData() {
         } else {
             handleFailedNavrLoad(navrFiles);
         }
-
     } catch (error) {
-        console.error('[DATA] Error in NAVR loading process:', error);
-        alert(`Error loading NAVR data: ${error.message}`);
+        console.error('[DATA] Error in NPVR loading process:', error);
+        showError(`Error loading NPVR data: ${error.message}`);
     } finally {
         if (loadingElement) {
             loadingElement.style.display = 'none';
@@ -525,22 +343,14 @@ async function loadNavrData() {
     }
 }
 
-/**
- * Builds file paths for NAVR data based on selected metric
- * @param {string} selectedMetric - Selected metric (thickness, area, volume)
- * @returns {Object} Object with cortical and subcortical file paths
- */
 function buildNavrFilePaths(selectedMetric) {
-    const atlasToUse = window.currentAtlas || currentAtlas || 'desikan';
-    const currentView = window.currentView || 'cortical';
+    const atlasToUse = state.currentAtlas || 'desikan';
 
     let corticalMetric, subcorticalMetric;
-
     if (selectedMetric === 'volume') {
         corticalMetric = 'volume';
         subcorticalMetric = 'volume';
     } else {
-        // For thickness/area, these are cortical metrics
         corticalMetric = selectedMetric;
         subcorticalMetric = 'volume'; // Subcortical is always volume
     }
@@ -551,21 +361,11 @@ function buildNavrFilePaths(selectedMetric) {
     };
 }
 
-/**
- * Loads NAVR files and processes them
- * @param {Object} navrFiles - Object with cortical and subcortical file paths
- * @returns {Object} Load results with success flags and counts
- */
 async function loadNavrFiles(navrFiles) {
-    logDebug('Attempting to load NAVR files', navrFiles);
+    logDebug('Attempting to load NPVR files', navrFiles);
 
-    const results = {
-        corticalLoaded: false,
-        subcorticalLoaded: false,
-        totalLoaded: 0
-    };
+    const results = { corticalLoaded: false, subcorticalLoaded: false, totalLoaded: 0 };
 
-    // Load cortical NAVR data
     try {
         const corticalResponse = await fetch(navrFiles.cortical);
         if (corticalResponse.ok) {
@@ -573,15 +373,13 @@ async function loadNavrFiles(navrFiles) {
             processCorticalNavrData(corticalText);
             results.corticalLoaded = true;
             results.totalLoaded++;
-            logDebug('Cortical NAVR data loaded successfully');
         } else {
-            console.warn(`[DATA] Cortical NAVR file not found: ${navrFiles.cortical}`);
+            console.warn(`[DATA] Cortical NPVR file not found: ${navrFiles.cortical}`);
         }
     } catch (error) {
-        console.warn('[DATA] Error loading cortical NAVR data:', error);
+        console.warn('[DATA] Error loading cortical NPVR data:', error);
     }
 
-    // Load subcortical NAVR data
     try {
         const subcorticalResponse = await fetch(navrFiles.subcortical);
         if (subcorticalResponse.ok) {
@@ -589,26 +387,21 @@ async function loadNavrFiles(navrFiles) {
             processSubcorticalNavrData(subcorticalText);
             results.subcorticalLoaded = true;
             results.totalLoaded++;
-            logDebug('Subcortical NAVR data loaded successfully');
         } else {
-            console.warn(`[DATA] Subcortical NAVR file not found: ${navrFiles.subcortical}`);
+            console.warn(`[DATA] Subcortical NPVR file not found: ${navrFiles.subcortical}`);
         }
     } catch (error) {
-        console.warn('[DATA] Error loading subcortical NAVR data:', error);
+        console.warn('[DATA] Error loading subcortical NPVR data:', error);
     }
 
     return results;
 }
 
-/**
- * Handles successful NAVR data loading
- * @param {Object} loadResults - Results from NAVR file loading
- */
 function handleSuccessfulNavrLoad(loadResults) {
-    navrDataLoaded = true;
+    state.navrDataLoaded = true;
 
-    const toggleBtn = getDataElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN);
-    const exportBtn = getDataElement(DATA_CONFIG.SELECTORS.EXPORT_DATA_BTN);
+    const toggleBtn = getElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN, 'DATA');
+    const exportBtn = getElement(DATA_CONFIG.SELECTORS.EXPORT_DATA_BTN, 'DATA');
 
     if (toggleBtn) toggleBtn.disabled = false;
     if (exportBtn) exportBtn.disabled = false;
@@ -619,33 +412,25 @@ function handleSuccessfulNavrLoad(loadResults) {
 
     updateElementText(
         DATA_CONFIG.SELECTORS.THRESHOLD_STATUS,
-        `NAVR data loaded for: ${statusText.join(', ')} (${Object.keys(navrData).length} structures)`
+        `NPVR data loaded for: ${statusText.join(', ')} (${Object.keys(state.navrData).length} structures)`
     );
 
-    // Ensure original data backup exists
-    if (Object.keys(originalData).length === 0) {
-        logDebug('Creating original data backup');
-        Object.keys(currentData).forEach(structure => {
-            originalData[structure] = { ...currentData[structure] };
+    if (Object.keys(state.originalData).length === 0) {
+        Object.keys(state.currentData).forEach(structure => {
+            state.originalData[structure] = { ...state.currentData[structure] };
         });
     }
-
-    logDebug(`NAVR data loaded for ${Object.keys(navrData).length} structures`);
 }
 
-/**
- * Handles failed NAVR data loading
- * @param {Object} navrFiles - File paths that failed to load
- */
 function handleFailedNavrLoad(navrFiles) {
-    const fileList = Object.values(navrFiles).join('\\n');
-    alert(`Could not load NAVR data files. Expected files:\\n${fileList}\\n\\nPlease ensure these files exist in your project directory.`);
+    const fileList = Object.values(navrFiles).join('\n');
+    showError(
+        `Could not load NPVR data files. Expected files:<br>${fileList}` +
+        `<br><br>This atlas/metric combination may not have reference data yet.`
+    );
 }
 
-/**
- * Processes cortical NAVR CSV data
- * @param {string} csvText - Raw CSV text content
- */
+/** NAVR/NPVR reference CSV columns: region,hemisphere,NAVR (cortical). */
 function processCorticalNavrData(csvText) {
     Papa.parse(csvText, {
         header: true,
@@ -653,32 +438,22 @@ function processCorticalNavrData(csvText) {
         skipEmptyLines: true,
         complete: function (results) {
             let processedCount = 0;
-
             results.data.forEach(row => {
-                if (row.region && row.hemisphere && row.hasOwnProperty('NAVR_corrected')) {
+                if (row.region && row.hemisphere && row.hasOwnProperty('NAVR')) {
                     const structure = `${row.hemisphere}_${row.region}`;
-                    navrData[structure] = {
-                        navr: parseFloat(row.NAVR) || 0,
-                        navr_corrected: parseFloat(row.NAVR_corrected) || 0,
-                        correction: parseFloat(row.correction) || 0,
-                        population_size: parseInt(row.population_size) || 0
-                    };
+                    state.navrData[structure] = { navr: parseFloat(row.NAVR) || 0 };
                     processedCount++;
                 }
             });
-
-            logDebug(`Processed cortical NAVR data: ${processedCount} entries`);
+            logDebug(`Processed cortical NPVR data: ${processedCount} entries`);
         },
         error: function (error) {
-            console.error('[DATA] Error parsing cortical NAVR CSV:', error);
+            console.error('[DATA] Error parsing cortical NPVR CSV:', error);
         }
     });
 }
 
-/**
- * Processes subcortical NAVR CSV data
- * @param {string} csvText - Raw CSV text content
- */
+/** NAVR/NPVR reference CSV columns: region,NAVR (subcortical, no hemisphere). */
 function processSubcorticalNavrData(csvText) {
     Papa.parse(csvText, {
         header: true,
@@ -686,24 +461,17 @@ function processSubcorticalNavrData(csvText) {
         skipEmptyLines: true,
         complete: function (results) {
             let processedCount = 0;
-
             results.data.forEach(row => {
-                if (row.region && row.hasOwnProperty('NAVR_corrected')) {
+                if (row.region && row.hasOwnProperty('NAVR')) {
                     const structure = row.region;
-                    navrData[structure] = {
-                        navr: parseFloat(row.NAVR) || 0,
-                        navr_corrected: parseFloat(row.NAVR_corrected) || 0,
-                        correction: parseFloat(row.correction) || 0,
-                        population_size: parseInt(row.population_size) || 0
-                    };
+                    state.navrData[structure] = { navr: parseFloat(row.NAVR) || 0 };
                     processedCount++;
                 }
             });
-
-            logDebug(`Processed subcortical NAVR data: ${processedCount} total entries`);
+            logDebug(`Processed subcortical NPVR data: ${processedCount} total entries`);
         },
         error: function (error) {
-            console.error('[DATA] Error parsing subcortical NAVR CSV:', error);
+            console.error('[DATA] Error parsing subcortical NPVR CSV:', error);
         }
     });
 }
@@ -712,153 +480,149 @@ function processSubcorticalNavrData(csvText) {
 // THRESHOLDING FUNCTIONALITY
 // =============================================================================
 
-/**
- * Toggles NAVR thresholding on/off
- */
-function toggleThresholding() {
-    if (!navrDataLoaded) {
-        alert('Please load NAVR data first.');
+export function toggleThresholding() {
+    if (!state.navrDataLoaded) {
+        showError('Please load NPVR data first.');
         return;
     }
 
-    const toggleBtn = getDataElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN);
+    const toggleBtn = getElement(DATA_CONFIG.SELECTORS.TOGGLE_THRESHOLD_BTN, 'DATA');
 
-    if (!isThresholded) {
+    if (!state.isThresholded) {
         applyThresholding(toggleBtn);
     } else {
         removeThresholding(toggleBtn);
     }
 
-    // Update mesh userData and visualization
-    if (typeof updateMeshUserData === 'function') {
-        updateMeshUserData();
-    }
-
+    updateMeshUserData();
     updateStatistics();
-
-    if (typeof updateBrainVisualization === 'function') {
-        updateBrainVisualization();
-    }
+    updateBrainVisualization();
 }
 
 /**
- * Applies NAVR thresholding to the current dataset
- * @param {HTMLElement} toggleBtn - The threshold toggle button
+ * Applies the noise-floor threshold to the current dataset, using the
+ * formula matching each structure's statistic type (see js/formulas.js).
+ * Structures whose required inputs (population_size, df2, ...) are missing
+ * are skipped and counted - never silently zeroed.
  */
 function applyThresholding(toggleBtn) {
-    logDebug('Applying NAVR thresholding');
+    logDebug('Applying NPVR thresholding');
 
     let thresholdedCount = 0;
+    let unevaluableCount = 0;
 
-    Object.keys(currentData).forEach(structure => {
-        const cohenD = currentData[structure].cohen_d;
-        const navrInfo = navrData[structure];
+    Object.keys(state.currentData).forEach(structure => {
+        const entry = state.currentData[structure];
+        const value = entry.cohen_d;
+        const navrInfo = state.navrData[structure];
 
-        if (navrInfo && !isNaN(cohenD)) {
-            const threshold = Math.abs((2 / Math.sqrt(navrInfo.population_size)) * navrInfo.navr);
-            if (Math.abs(cohenD) < threshold) {
-                currentData[structure].cohen_d = NaN;
-                thresholdedCount++;
-            }
+        if (!navrInfo || value === null || Number.isNaN(value)) return;
+
+        const statisticType = entry.statistic_type || state.currentStatisticType;
+        const params = {
+            n: entry.population_size,
+            r: statisticType === STATISTIC_TYPES.PARTIAL_R ? value : undefined,
+        };
+        const threshold = computeThreshold(statisticType, navrInfo.navr, params);
+
+        if (threshold === null) {
+            unevaluableCount++;
+            return;
+        }
+
+        entry.threshold = threshold;
+
+        const belowThreshold = statisticType === STATISTIC_TYPES.F
+            ? value < threshold
+            : Math.abs(value) < threshold;
+
+        if (belowThreshold) {
+            entry.cohen_d = NaN;
+            thresholdedCount++;
         }
     });
 
-    isThresholded = true;
+    state.isThresholded = true;
 
     if (toggleBtn) {
         toggleBtn.textContent = 'Remove Threshold';
-        toggleBtn.style.background = 'linear-gradient(45deg, #ff6b6b, #ff8e53)';
+        toggleBtn.classList.add('is-active-threshold');
     }
 
-    updateElementText(
-        DATA_CONFIG.SELECTORS.THRESHOLD_STATUS,
-        `Thresholding applied: ${thresholdedCount} values below NAVR threshold`
-    );
+    let statusMsg = `Thresholding applied: ${thresholdedCount} values below the noise-floor threshold`;
+    if (unevaluableCount > 0) {
+        statusMsg += ` (${unevaluableCount} structure(s) skipped - missing population size or other required data)`;
+        showThresholdWarning(
+            `${unevaluableCount} structure(s) could not be thresholded because required data ` +
+            `(e.g. population_size) is missing from the uploaded CSV. Their values are shown unthresholded.`
+        );
+    } else {
+        hideThresholdWarning();
+    }
 
-    logDebug(`Applied NAVR thresholding: ${thresholdedCount} values thresholded`);
+    updateElementText(DATA_CONFIG.SELECTORS.THRESHOLD_STATUS, statusMsg);
+    logDebug(`Applied NPVR thresholding: ${thresholdedCount} thresholded, ${unevaluableCount} unevaluable`);
 }
 
-/**
- * Removes NAVR thresholding and restores original data
- * @param {HTMLElement} toggleBtn - The threshold toggle button
- */
 function removeThresholding(toggleBtn) {
-    logDebug('Removing NAVR thresholding');
+    logDebug('Removing NPVR thresholding');
 
-    // Restore original data
-    Object.keys(originalData).forEach(structure => {
-        if (currentData[structure] && originalData[structure]) {
-            currentData[structure].cohen_d = originalData[structure].cohen_d;
+    Object.keys(state.originalData).forEach(structure => {
+        if (state.currentData[structure] && state.originalData[structure]) {
+            state.currentData[structure].cohen_d = state.originalData[structure].cohen_d;
         }
     });
 
-    isThresholded = false;
+    state.isThresholded = false;
 
     if (toggleBtn) {
         toggleBtn.textContent = 'Apply Threshold';
-        toggleBtn.style.background = 'linear-gradient(45deg, #4fc3f7, #29b6f6)';
+        toggleBtn.classList.remove('is-active-threshold');
     }
 
+    hideThresholdWarning();
     updateElementText(
         DATA_CONFIG.SELECTORS.THRESHOLD_STATUS,
-        `NAVR data loaded (${Object.keys(navrData).length} structures) - thresholding removed`
+        `NPVR data loaded (${Object.keys(state.navrData).length} structures) - thresholding removed`
     );
-
-    logDebug('NAVR thresholding removed - original data restored');
 }
 
-/**
- * Updates mesh userData when currentData changes
- * This function is called from external modules
- */
-function updateMeshUserData() {
-    if (typeof window.brainMeshes === 'undefined' || !window.brainMeshes) {
+/** Syncs mesh userData.cohen_d with currentData after thresholding changes. */
+export function updateMeshUserData() {
+    if (!state.brainMeshes || state.brainMeshes.length === 0) {
         logDebug('No brain meshes available for userData update');
         return;
     }
 
-    window.brainMeshes.forEach(mesh => {
+    state.brainMeshes.forEach(mesh => {
         const userData = mesh.userData;
-        if (userData && userData.structure && currentData[userData.structure]) {
-            userData.cohen_d = currentData[userData.structure].cohen_d;
+        if (userData && userData.structure && state.currentData[userData.structure]) {
+            userData.cohen_d = state.currentData[userData.structure].cohen_d;
         }
     });
-
-    logDebug('Updated mesh userData with current Cohen\'s d values');
 }
 
 // =============================================================================
 // STATISTICS CALCULATION
 // =============================================================================
 
-/**
- * Updates statistical information displayed in the UI
- */
-function updateStatistics() {
+export function updateStatistics() {
     if (!validateDataExists('Statistics update')) {
         resetStatisticsDisplay();
         return;
     }
 
-    const cohenDValues = Object.values(currentData).map(d => d.cohen_d);
-    const validValues = cohenDValues.filter(d => !isNaN(d) && d !== null);
-    const nanCount = cohenDValues.length - validValues.length;
+    const values = Object.values(state.currentData).map(d => d.cohen_d);
+    const { validCount, nanCount, totalCount, mean } = aggregateStatistics(values);
 
-    const mean = validValues.length > 0 ?
-        validValues.reduce((sum, val) => sum + val, 0) / validValues.length : 0;
-
-    // Update UI elements
-    updateElementText(DATA_CONFIG.STATISTICS.VALID_COUNT, validValues.length.toString());
+    updateElementText(DATA_CONFIG.STATISTICS.VALID_COUNT, validCount.toString());
     updateElementText(DATA_CONFIG.STATISTICS.NAN_COUNT, nanCount.toString());
-    updateElementText(DATA_CONFIG.STATISTICS.TOTAL_COUNT, cohenDValues.length.toString());
+    updateElementText(DATA_CONFIG.STATISTICS.TOTAL_COUNT, totalCount.toString());
     updateElementText(DATA_CONFIG.STATISTICS.MEAN_COHEN, mean.toFixed(3));
 
-    logDebug(`Statistics updated: ${validValues.length} valid, ${nanCount} thresholded, mean = ${mean.toFixed(3)}`);
+    logDebug(`Statistics updated: ${validCount} valid, ${nanCount} thresholded, mean = ${mean.toFixed(3)}`);
 }
 
-/**
- * Resets statistics display when no data is available
- */
 function resetStatisticsDisplay() {
     updateElementText(DATA_CONFIG.STATISTICS.VALID_COUNT, '0');
     updateElementText(DATA_CONFIG.STATISTICS.NAN_COUNT, '0');
@@ -870,12 +634,9 @@ function resetStatisticsDisplay() {
 // DATA EXPORT FUNCTIONALITY
 // =============================================================================
 
-/**
- * Exports current dataset with thresholding information
- */
-function exportThresholdedData() {
+export function exportThresholdedData() {
     if (!validateDataExists('Data export')) {
-        alert('No data to export. Please load a dataset first.');
+        showError('No data to export. Please load a dataset first.');
         return;
     }
 
@@ -890,32 +651,28 @@ function exportThresholdedData() {
         } else if (format === 'json') {
             exportAsJSON(exportData);
         }
-
     } catch (error) {
         console.error('[DATA] Export error:', error);
-        alert(`Error exporting data: ${error.message}`);
+        showError(`Error exporting data: ${error.message}`);
     }
 }
 
-/**
- * Prepares data for export with comprehensive information
- * @returns {Array<Object>} Array of export data objects
- */
 function prepareExportData() {
     const exportData = [];
 
-    Object.keys(currentData).forEach(structure => {
-        const current = currentData[structure];
-        const original = originalData[structure];
+    Object.keys(state.currentData).forEach(structure => {
+        const current = state.currentData[structure];
+        const original = state.originalData[structure];
 
         exportData.push({
             Structure: structure,
-            Cohen_d_original: original ? original.cohen_d : null,
-            Cohen_d_current: current.cohen_d,
+            Statistic_type: current.statistic_type,
+            Value_original: original ? original.cohen_d : null,
+            Value_current: current.cohen_d,
             Hemisphere: current.hemisphere,
             Type: current.type,
-            Is_thresholded: isNaN(current.cohen_d) && !isNaN(original?.cohen_d),
-            NAVR_threshold: navrData[structure] ? Math.abs(navrData[structure].navr_corrected) : null,
+            Is_thresholded: Number.isNaN(current.cohen_d) && !Number.isNaN(original?.cohen_d),
+            Noise_floor_threshold: current.threshold ?? null,
             Original_name: current.originalName || structure
         });
     });
@@ -924,13 +681,9 @@ function prepareExportData() {
     return exportData;
 }
 
-/**
- * Prompts user for export format selection
- * @returns {string|null} Selected format ('csv', 'json') or null if cancelled
- */
 function promptForExportFormat() {
     const format = prompt(
-        'Choose export format:\\n1. CSV\\n2. JSON\\n\\nEnter "1" for CSV or "2" for JSON:',
+        'Choose export format:\n1. CSV\n2. JSON\n\nEnter "1" for CSV or "2" for JSON:',
         '1'
     );
 
@@ -939,56 +692,43 @@ function promptForExportFormat() {
     } else if (format === '2' || format === 'json' || format === 'JSON') {
         return 'json';
     } else if (format !== null) {
-        alert('Invalid format selected. Please choose 1 for CSV or 2 for JSON.');
+        showError('Invalid format selected. Please choose 1 for CSV or 2 for JSON.');
     }
 
     return null;
 }
 
-/**
- * Exports data as CSV format
- * @param {Array<Object>} data - Data to export
- */
 function exportAsCSV(data) {
-    logDebug('Exporting data as CSV');
-
     const headers = Object.keys(data[0]);
     const csvContent = [
         headers.join(','),
         ...data.map(row => headers.map(header => {
             const value = row[header];
-            // Handle null/undefined values and escape quotes
             if (value === null || value === undefined) return '';
             if (typeof value === 'string' && value.includes(',')) {
                 return `"${value.replace(/"/g, '""')}"`;
             }
             return value;
         }).join(','))
-    ].join('\\n');
+    ].join('\n');
 
     const filename = generateExportFilename('csv');
     downloadFile(csvContent, filename, 'text/csv;charset=utf-8;');
-
     logDebug(`CSV export complete: ${filename}`);
 }
 
-/**
- * Exports data as JSON format with metadata
- * @param {Array<Object>} data - Data to export
- */
 function exportAsJSON(data) {
-    logDebug('Exporting data as JSON');
-
     const exportObject = {
         metadata: {
             export_date: new Date().toISOString(),
-            is_thresholded: isThresholded,
-            navr_data_loaded: navrDataLoaded,
+            is_thresholded: state.isThresholded,
+            navr_data_loaded: state.navrDataLoaded,
             total_structures: data.length,
             thresholded_count: data.filter(d => d.Is_thresholded).length,
-            atlas: window.currentAtlas || 'unknown',
-            view: window.currentView || 'unknown',
-            version: '1.0.0'
+            atlas: state.currentAtlas || 'unknown',
+            view: state.currentView || 'unknown',
+            statistic_type: state.currentStatisticType || 'unknown',
+            version: '2.0.0'
         },
         data: data
     };
@@ -996,27 +736,15 @@ function exportAsJSON(data) {
     const jsonContent = JSON.stringify(exportObject, null, 2);
     const filename = generateExportFilename('json');
     downloadFile(jsonContent, filename, 'application/json;charset=utf-8;');
-
     logDebug(`JSON export complete: ${filename}`);
 }
 
-/**
- * Generates a filename for export with timestamp and threshold status
- * @param {string} extension - File extension ('csv' or 'json')
- * @returns {string} Generated filename
- */
 function generateExportFilename(extension) {
     const timestamp = new Date().toISOString().split('T')[0];
-    const thresholdStatus = isThresholded ? 'thresholded' : 'original';
+    const thresholdStatus = state.isThresholded ? 'thresholded' : 'original';
     return `brain_data_${thresholdStatus}_${timestamp}.${extension}`;
 }
 
-/**
- * Downloads a file with specified content and filename
- * @param {string} content - File content
- * @param {string} filename - Desired filename
- * @param {string} mimeType - MIME type for the file
- */
 function downloadFile(content, filename, mimeType) {
     const blob = new Blob([content], { type: mimeType });
     const link = document.createElement('a');
@@ -1030,7 +758,6 @@ function downloadFile(content, filename, mimeType) {
     link.click();
     document.body.removeChild(link);
 
-    // Clean up the URL object
     URL.revokeObjectURL(url);
 }
 
@@ -1038,19 +765,11 @@ function downloadFile(content, filename, mimeType) {
 // INITIALIZATION
 // =============================================================================
 
-/**
- * Initialize data processing module
- */
-function initializeDataProcessing() {
+export function initializeDataProcessing() {
     logDebug('Data processing module initialized');
 
-    // Set up file upload handler if element exists
-    const csvFileInput = getDataElement('csvFile');
+    const csvFileInput = getElement('csvFile', 'DATA');
     if (csvFileInput) {
         csvFileInput.addEventListener('change', handleFileUpload);
-        logDebug('File upload handler attached');
     }
 }
-
-// Initialize when script loads
-initializeDataProcessing();
