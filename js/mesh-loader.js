@@ -5,8 +5,25 @@ import { getHemisphere } from './formulas.js';
 import { getColorFromCohenD, getVisualizationValue, updateBrainVisualization } from './scene-renderer.js';
 import { showError } from './ui-utils.js';
 
+export const MESH_LOADING_MODES = Object.freeze({
+    DATA_ONLY: 'data-only',
+    CONTEXT: 'context',
+});
+
+/** Select atlas structures without issuing requests for absent sparse-data regions. */
+export function selectStructuresToLoad(atlas, view, currentData, mode = MESH_LOADING_MODES.DATA_ONLY) {
+    const atlasStructures = [...(atlas?.[view] || [])];
+    if (mode === MESH_LOADING_MODES.CONTEXT) return atlasStructures;
+    if (mode !== MESH_LOADING_MODES.DATA_ONLY) {
+        throw new Error(`Unknown mesh loading mode "${mode}"`);
+    }
+    return atlasStructures.filter((structure) =>
+        Object.prototype.hasOwnProperty.call(currentData, structure)
+    );
+}
+
 // Main mesh loading function
-export async function loadBrainMeshes() {
+export async function loadBrainMeshes({ mode = MESH_LOADING_MODES.DATA_ONLY } = {}) {
     if (Object.keys(state.currentData).length === 0) {
         showError('No data loaded. Please upload a CSV file first.');
         return;
@@ -35,14 +52,15 @@ export async function loadBrainMeshes() {
     let loadedCount = 0;
     let errorCount = 0;
 
-    // Always load the complete atlas view. Sparse datasets (for example,
-    // significant regions only) are easier to interpret in brain context;
-    // regions without data are rendered neutrally by scene-renderer.js.
-    const structuresToLoad = [...(atlas[state.currentView] || [])];
+    const structuresToLoad = selectStructuresToLoad(
+        atlas,
+        state.currentView,
+        state.currentData,
+        mode,
+    );
 
     const totalCount = structuresToLoad.length;
-    const structuresWithData = structuresToLoad.filter((structure) => state.currentData[structure]).length;
-    console.log(`Attempting to load ${totalCount} atlas structures (${structuresWithData} with data)`);
+    console.log(`Attempting to load ${totalCount} structures in ${mode} mode`);
 
     for (const structure of structuresToLoad) {
         try {
@@ -91,6 +109,10 @@ async function loadSingleMesh(structure, type) {
     const possibleFormats = ['obj', 'ply'];
 
     for (const format of possibleFormats) {
+        if (format === 'obj' && typeof THREE.OBJLoader === 'undefined') {
+            console.warn('OBJLoader not available, skipping OBJ files');
+            continue;
+        }
         if (format === 'ply' && typeof THREE.PLYLoader === 'undefined') {
             console.warn('PLYLoader not available, skipping PLY files');
             continue;
@@ -99,12 +121,6 @@ async function loadSingleMesh(structure, type) {
         for (const basePath of possiblePaths) {
             const path = `${basePath}.${format}`;
             try {
-                // check if the file exists
-                const response = await fetch(path, { method: 'HEAD' });
-                if (!response.ok) {
-                    console.warn(`File not found: ${path}`);
-                    continue;
-                }
                 const object = await loadMeshFile(path, format);
                 if (object) {
                     setupMeshProperties(object, structure, type);

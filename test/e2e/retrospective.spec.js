@@ -6,7 +6,7 @@ test('retrospective flip probabilities load as derived gallery values', async ({
     const requestedSubcorticalMeshes = new Set();
     page.on('pageerror', (error) => pageErrors.push(error.message));
     page.on('request', (request) => {
-        if (request.method() === 'HEAD' && request.url().includes('/meshes/subcortical/')) {
+        if (request.method() === 'GET' && request.url().includes('/meshes/subcortical/')) {
             requestedSubcorticalMeshes.add(request.url());
         }
     });
@@ -34,7 +34,7 @@ test('retrospective flip probabilities load as derived gallery values', async ({
 
     await expect(page.locator('#totalCount')).toHaveText('3', { timeout: 15000 });
     await expect(page.locator('#significantCount')).toHaveText('3');
-    await expect.poll(() => requestedSubcorticalMeshes.size, { timeout: 15000 }).toBeGreaterThan(20);
+    await expect.poll(() => requestedSubcorticalMeshes.size, { timeout: 15000 }).toBe(3);
     await expect(page.locator('#statisticTypeIndicator')).toContainText('Significance-flip probability');
     await expect(page.locator('#valueModeSelect')).toHaveValue('flip_probability');
     await expect(page.locator('#colorbarValueLabel')).toHaveText('Probability of significance flip');

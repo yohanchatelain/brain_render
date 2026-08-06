@@ -33,6 +33,16 @@ export const STATISTIC_LABELS = Object.freeze({
   [STATISTIC_TYPES.PARTIAL_R]: 'Partial correlation r',
 });
 
+const POPULATION_SIZE_THRESHOLD_TYPES = new Set([
+  STATISTIC_TYPES.COHEN_D,
+  STATISTIC_TYPES.PARTIAL_R,
+]);
+
+/** Whether this statistic's NPVR threshold formula requires population_size. */
+export function thresholdRequiresPopulationSize(statisticType) {
+  return POPULATION_SIZE_THRESHOLD_TYPES.has(statisticType);
+}
+
 // Column names recognized for each statistic type. Cohen's d columns are
 // checked last: they're the historical fallback every existing dataset
 // already matches, so a row that also carries a t/F/r column should detect
